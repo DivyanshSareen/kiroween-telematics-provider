@@ -1,0 +1,110 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	_ "github.com/lib/pq"
+
+	"vehicle-telematics-api/internal/config"
+	"vehicle-telematics-api/internal/handler"
+	"vehicle-telematics-api/internal/repository"
+	"vehicle-telematics-api/internal/service"
+)
+
+func main() {
+	// Load configuration
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("Failed to load configuration: %v", err)
+	}
+
+	log.Printf("Starting Vehicle Telematics API on port %s", cfg.Port)
+
+	// Initialize database connection
+	db, err := initDatabase(cfg)
+	if err != nil {
+		log.Fatalf("Failed to initialize database: %v", err)
+	}
+	defer db.Close()
+
+	log.Println("Database connection established")
+
+	// Initialize repository
+	repo := repository.NewGPSRepository(db)
+
+	// Initialize service
+	gpsService := service.NewGPSService(repo)
+
+	// Initialize handler
+	gpsHandler := handler.NewGPSHandler(gpsService, repo)
+
+	// Setup HTTP routes
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/gps", gpsHandler.HandleGPSIngest)
+	mux.HandleFunc("/health", gpsHandler.HandleHealth)
+
+	// Create HTTP server
+	server := &http.Server{
+		Addr:         ":" + cfg.Port,
+		Handler:      mux,
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+
+	// Start server in a goroutine
+	go func() {
+		log.Printf("Server listening on port %s", cfg.Port)
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("Server failed to start: %v", err)
+		}
+	}()
+
+	// Wait for interrupt signal for graceful shutdown
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	log.Println("Shutting down server...")
+
+	// Graceful shutdown with timeout
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(ctx); err != nil {
+		log.Printf("Server forced to shutdown: %v", err)
+	}
+
+	log.Println("Server stopped")
+}
+
+// initDatabase initializes the database connection with connection pooling
+func initDatabase(cfg *config.Config) (*sql.DB, error) {
+	db, err := sql.Open("postgres", cfg.DatabaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open database: %w", err)
+	}
+
+	// Configure connection pool
+	db.SetMaxOpenConns(cfg.DBMaxConnections)
+	db.SetMaxIdleConns(cfg.DBMaxConnections / 2)
+	db.SetConnMaxLifetime(time.Hour)
+
+	// Test connection
+	ctx, cancel := context.WithTimeout(context.Background(), cfg.DBConnectionTimeout)
+	defer cancel()
+
+	if err := db.PingContext(ctx); err != nil {
+		return nil, fmt.Errorf("failed to ping database: %w", err)
+	}
+
+	return db, nil
+}
