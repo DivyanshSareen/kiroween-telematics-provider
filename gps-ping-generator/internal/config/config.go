@@ -3,6 +3,9 @@ package config
 import (
 	"flag"
 	"fmt"
+	"os"
+
+	"github.com/joho/godotenv"
 )
 
 const (
@@ -23,6 +26,12 @@ type Config struct {
 
 // ParseFlags parses command-line flags and returns a Config
 func ParseFlags() (*Config, error) {
+	// Load .env file if it exists
+	_ = godotenv.Load()
+
+	// Get default telematics URL from env or use default
+	defaultURL := getEnv("TELEMATICS_URL", DefaultTelematicsURL)
+
 	config := &Config{}
 
 	flag.Int64Var(&config.VehicleID, "vehicle_id", 0, "Vehicle ID (required)")
@@ -31,7 +40,7 @@ func ParseFlags() (*Config, error) {
 	flag.Float64Var(&config.StartLon, "start_lon", 0, "Starting longitude (required, -180 to 180)")
 	flag.Float64Var(&config.EndLat, "end_lat", 0, "Ending latitude (required, -90 to 90)")
 	flag.Float64Var(&config.EndLon, "end_lon", 0, "Ending longitude (required, -180 to 180)")
-	flag.StringVar(&config.TelematicsURL, "telematics_url", DefaultTelematicsURL, "Telematics API URL")
+	flag.StringVar(&config.TelematicsURL, "telematics_url", defaultURL, "Telematics API URL")
 
 	flag.Parse()
 
@@ -75,4 +84,12 @@ func (c *Config) Validate() error {
 	}
 
 	return nil
+}
+
+// getEnv reads an environment variable or returns a default value
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
 }
