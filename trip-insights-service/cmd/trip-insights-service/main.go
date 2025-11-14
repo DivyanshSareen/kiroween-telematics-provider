@@ -124,6 +124,16 @@ func handleReprocessing(
 		return fmt.Errorf("end time (%s) cannot be before start time (%s)", endTime.Format(time.RFC3339), startTime.Format(time.RFC3339))
 	}
 
+	// Clear trip_id assignments for pings FIRST (before deleting trips due to foreign key constraint)
+	log.Info("Clearing trip assignments for pings", map[string]interface{}{
+		"start_time": startTime.Format(time.RFC3339),
+		"end_time":   endTime.Format(time.RFC3339),
+	})
+	if err := pingRepo.ClearTripAssignments(startTime, endTime); err != nil {
+		return fmt.Errorf("failed to clear trip assignments: %w", err)
+	}
+	log.Info("Trip assignments cleared", nil)
+
 	// Delete existing trip records in the specified time range
 	log.Info("Deleting existing trips", map[string]interface{}{
 		"start_time": startTime.Format(time.RFC3339),
@@ -133,16 +143,6 @@ func handleReprocessing(
 		return fmt.Errorf("failed to delete trips: %w", err)
 	}
 	log.Info("Existing trips deleted", nil)
-
-	// Clear trip_id assignments for pings in the specified time range
-	log.Info("Clearing trip assignments for pings", map[string]interface{}{
-		"start_time": startTime.Format(time.RFC3339),
-		"end_time":   endTime.Format(time.RFC3339),
-	})
-	if err := pingRepo.ClearTripAssignments(startTime, endTime); err != nil {
-		return fmt.Errorf("failed to clear trip assignments: %w", err)
-	}
-	log.Info("Trip assignments cleared", nil)
 
 	return nil
 }
