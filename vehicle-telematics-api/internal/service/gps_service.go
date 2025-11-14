@@ -52,34 +52,29 @@ func (s *gpsService) ProcessGPSPing(req *models.GPSPingRequest) (int64, error) {
 	return id, nil
 }
 
-// ProcessGPSPingBatch validates and stores multiple GPS pings
+// ProcessGPSPingBatch validates and stores multiple GPS pings using bulk insert
 func (s *gpsService) ProcessGPSPingBatch(reqs []*models.GPSPingRequest) ([]int64, error) {
 	if len(reqs) == 0 {
 		return nil, fmt.Errorf("batch cannot be empty")
 	}
 
-	ids := make([]int64, 0, len(reqs))
-
+	// Validate all requests first
+	pings := make([]*models.GPSPing, len(reqs))
 	for i, req := range reqs {
-		// Validate each request
 		if err := s.validate.Struct(req); err != nil {
 			log.Printf("Validation failed for ping %d: %v", i, err)
 			return nil, fmt.Errorf("validation failed for ping %d: %w", i, err)
 		}
-
-		// Convert to database model
-		ping := req.ToGPSPing()
-
-		// Store in database
-		id, err := s.repo.InsertGPSPing(ping)
-		if err != nil {
-			log.Printf("Failed to store GPS ping %d: %v", i, err)
-			return nil, fmt.Errorf("failed to store GPS ping %d: %w", i, err)
-		}
-
-		ids = append(ids, id)
+		pings[i] = req.ToGPSPing()
 	}
 
-	log.Printf("Successfully stored %d GPS pings", len(ids))
+	// Use bulk insert for better performance
+	ids, err := s.repo.InsertGPSPingBatch(pings)
+	if err != nil {
+		log.Printf("Failed to store GPS ping batch: %v", err)
+		return nil, fmt.Errorf("failed to store GPS ping batch: %w", err)
+	}
+
+	log.Printf("Successfully stored %d GPS pings using bulk insert", len(ids))
 	return ids, nil
 }

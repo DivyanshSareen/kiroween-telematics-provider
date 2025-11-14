@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	_ "github.com/lib/pq"
+	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"vehicle-telematics-api/internal/config"
 	"vehicle-telematics-api/internal/handler"
@@ -88,7 +88,8 @@ func main() {
 
 // initDatabase initializes the database connection with connection pooling
 func initDatabase(cfg *config.Config) (*sql.DB, error) {
-	db, err := sql.Open("postgres", cfg.DatabaseURL)
+	// Use pgx driver for better PostgreSQL support and bulk operations
+	db, err := sql.Open("pgx", cfg.DatabaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
