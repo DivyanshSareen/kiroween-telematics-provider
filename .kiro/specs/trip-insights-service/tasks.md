@@ -14,7 +14,7 @@
   - Add CLI flag parsing for reprocessing mode with optional start/end time parameters
   - _Requirements: 5.2, 8.1, 8.3, 8.4_
 
-- [ ] 3. Implement database connection and GPS ping repository
+- [x] 3. Implement database connection and GPS ping repository
   - Create database connection manager with connection pooling
   - Implement GetVehiclesWithUnassignedPings query with timestamp filter
   - Implement GetUnassignedPings query for specific vehicle ordered by timestamp
@@ -22,7 +22,7 @@
   - Implement ClearTripAssignments for reprocessing mode
   - _Requirements: 1.1, 6.1, 8.1_
 
-- [ ] 4. Implement trip repository
+- [x] 4. Implement trip repository
   - Create GetFleetIDForVehicle query to lookup fleet_id from vehicles table
   - Implement CreateTrip insert operation with PostGIS geometry fields (POINT for locations, LINESTRING for route)
   - Implement UpdateTrip operation for extending existing trips with new metrics
@@ -30,7 +30,7 @@
   - Use prepared statements for all database operations
   - _Requirements: 1.2, 6.1, 7.3, 7.4, 8.2_
 
-- [ ] 5. Implement geospatial calculations
+- [x] 5. Implement geospatial calculations
   - Implement Haversine formula for distance calculation between two GPS coordinates
   - Create helper function to convert degrees to radians
   - Implement speed calculation from distance and time duration (convert to km/h)
