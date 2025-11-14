@@ -68,6 +68,9 @@ func (r *gpsPingRepository) GetVehiclesWithUnassignedPings(excludeAfter time.Tim
 }
 
 // GetUnassignedPings fetches unassigned pings for a specific vehicle, ordered by timestamp
+// The excludeAfter parameter ensures that recent pings (within the processing window) are excluded
+// to prevent prematurely closing ongoing trips. Pings with timestamp >= excludeAfter remain unassigned
+// until the next processing run when enough time has passed to determine if the trip has ended.
 func (r *gpsPingRepository) GetUnassignedPings(vehicleID int64, excludeAfter time.Time) ([]models.GPSPing, error) {
 	query := `
 		SELECT id, vehicle_id, driver_id, latitude, longitude, timestamp, trip_id, created_at

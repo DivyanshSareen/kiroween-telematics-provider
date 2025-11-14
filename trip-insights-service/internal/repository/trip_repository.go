@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"trip-insights-service/internal/models"
+	"trip-insights-service/internal/util"
 )
 
 // TripRepository defines the interface for trip data access
@@ -55,29 +56,34 @@ func (r *tripRepository) GetFleetIDForVehicle(vehicleID int64) (int64, error) {
 
 // CreateTrip creates a new trip record and returns the trip ID
 func (r *tripRepository) CreateTrip(trip *models.Trip, tx *sql.Tx) (int64, error) {
+	// Generate random ID
+	tripID, err := util.GenerateRandomID()
+	if err != nil {
+		return 0, fmt.Errorf("failed to generate ID: %w", err)
+	}
+
 	query := `
 		INSERT INTO trips (
-			vehicle_id, driver_id, fleet_id,
+			id, vehicle_id, driver_id, fleet_id,
 			start_time, end_time, duration_seconds,
 			distance_meters, max_speed_kmh, avg_speed_kmh,
 			idle_time_seconds, ping_count,
 			start_location, end_location, route
 		)
 		VALUES (
-			$1, $2, $3,
-			$4, $5, $6,
-			$7, $8, $9,
-			$10, $11,
-			ST_SetSRID(ST_GeomFromText($12), 4326),
+			$1, $2, $3, $4,
+			$5, $6, $7,
+			$8, $9, $10,
+			$11, $12,
 			ST_SetSRID(ST_GeomFromText($13), 4326),
-			ST_SetSRID(ST_GeomFromText($14), 4326)
+			ST_SetSRID(ST_GeomFromText($14), 4326),
+			ST_SetSRID(ST_GeomFromText($15), 4326)
 		)
-		RETURNING id
 	`
 
-	var tripID int64
-	err := tx.QueryRow(
+	_, err = tx.Exec(
 		query,
+		tripID,
 		trip.VehicleID,
 		trip.DriverID,
 		trip.FleetID,
@@ -92,7 +98,7 @@ func (r *tripRepository) CreateTrip(trip *models.Trip, tx *sql.Tx) (int64, error
 		trip.StartLocation,
 		trip.EndLocation,
 		trip.Route,
-	).Scan(&tripID)
+	)
 
 	if err != nil {
 		return 0, fmt.Errorf("failed to create trip: %w", err)
