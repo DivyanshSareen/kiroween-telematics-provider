@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -11,7 +10,10 @@ import (
 	"time"
 
 	"fleet-dashboard-api/internal/config"
+	"fleet-dashboard-api/internal/handler"
+	"fleet-dashboard-api/internal/middleware"
 	"fleet-dashboard-api/internal/repository"
+	"fleet-dashboard-api/internal/service"
 )
 
 func main() {
@@ -32,22 +34,54 @@ func main() {
 
 	log.Println("Database connection established successfully")
 
-	// TODO: Initialize repositories, services, and handlers
-	// This will be implemented in subsequent tasks
+	// Initialize repositories
+	fleetRepo := repository.NewFleetRepository(db)
+	vehicleRepo := repository.NewVehicleRepository(db)
+	tripRepo := repository.NewTripRepository(db)
+	driverRepo := repository.NewDriverRepository(db)
 
-	// Create HTTP server
+	// Initialize services
+	fleetService := service.NewFleetService(fleetRepo)
+	vehicleService := service.NewVehicleService(vehicleRepo)
+	tripService := service.NewTripService(tripRepo)
+	driverService := service.NewDriverService(driverRepo)
+
+	// Initialize handlers
+	healthHandler := handler.NewHealthHandler(db)
+	fleetHandler := handler.NewFleetHandler(fleetService)
+	vehicleHandler := handler.NewVehicleHandler(vehicleService)
+	tripHandler := handler.NewTripHandler(tripService)
+	driverHandler := handler.NewDriverHandler(driverService)
+
+	// Create HTTP router
 	mux := http.NewServeMux()
 
-	// Placeholder health check endpoint
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprintf(w, `{"status":"healthy","timestamp":"%s"}`, time.Now().UTC().Format(time.RFC3339))
-	})
+	// Register routes
+	// Health check
+	mux.HandleFunc("/health", healthHandler.HandleHealth)
+
+	// Fleet endpoints
+	mux.HandleFunc("/api/fleet/overview", fleetHandler.HandleFleetOverview)
+
+	// Vehicle endpoints
+	mux.HandleFunc("/api/vehicles", vehicleHandler.HandleVehicleList)
+	mux.HandleFunc("/api/vehicles/", vehicleHandler.HandleVehicleDetails)
+
+	// Trip endpoints
+	mux.HandleFunc("/api/trips/analytics", tripHandler.HandleTripAnalytics)
+	mux.HandleFunc("/api/trips/recent", tripHandler.HandleRecentTrips)
+	mux.HandleFunc("/api/trips/", tripHandler.HandleTripDetails)
+
+	// Driver endpoints
+	mux.HandleFunc("/api/drivers/performance", driverHandler.HandleDriverPerformance)
+
+	// Apply middleware chain (logging, CORS)
+	handler := middleware.LoggingMiddleware(mux)
+	handler = middleware.CORSMiddleware(cfg.AllowedOrigins)(handler)
 
 	server := &http.Server{
 		Addr:         ":" + cfg.Port,
-		Handler:      mux,
+		Handler:      handler,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,

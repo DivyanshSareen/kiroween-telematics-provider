@@ -126,10 +126,10 @@ func (r *VehicleRepository) GetVehicleTripHistory(ctx context.Context, vehicleID
 			t.avg_speed_kmh,
 			t.max_speed_kmh,
 			t.idle_time_seconds,
-			t.start_latitude,
-			t.start_longitude,
-			t.end_latitude,
-			t.end_longitude,
+			ST_Y(t.start_location::geometry) as start_latitude,
+			ST_X(t.start_location::geometry) as start_longitude,
+			ST_Y(t.end_location::geometry) as end_latitude,
+			ST_X(t.end_location::geometry) as end_longitude,
 			v.name as vehicle_name,
 			d.name as driver_name
 		FROM trips t
