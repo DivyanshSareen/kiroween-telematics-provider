@@ -1,0 +1,407 @@
+package service
+
+import (
+	"crypto/rand"
+	"fleet-auth-service/internal/client"
+	"fleet-auth-service/internal/config"
+	"fleet-auth-service/internal/models"
+	"fmt"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
+	"github.com/supabase-community/auth-go/types"
+)
+
+// authService implements the AuthService interface
+type authService struct {
+	supabaseClient *client.SupabaseClient
+	config         *config.Config
+	auditService   AuditService
+}
+
+// NewAuthService creates a new authentication service
+func NewAuthService(supabaseClient *client.SupabaseClient, config *config.Config, auditService AuditService) AuthService {
+	return &authService{
+		supabaseClient: supabaseClient,
+		config:         config,
+		auditService:   auditService,
+	}
+}
+
+// RegisterFleetManager registers a new fleet manager
+func (s *authService) RegisterFleetManager(req models.FleetManagerRequest) (*models.User, error) {
+	// Validate password complexity
+	if err := s.validatePasswordComplexity(req.Password); err != nil {
+		return nil, fmt.Errorf("password validation failed: %w", err)
+	}
+
+	// Create user in Supabase Auth
+	authResp, err := s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).Signup(types.SignupRequest{
+		Email:    req.Email,
+		Password: req.Password,
+		Data: map[string]interface{}{
+			"role":      string(models.RoleFleetManager),
+			"fleet_id":  req.FleetID,
+			"full_name": req.FullName,
+		},
+	})
+	if err != nil {
+		s.auditService.LogAuthenticationAttempt("", models.OutcomeFailure, fmt.Sprintf("Fleet manager registration failed: %v", err))
+		return nil, fmt.Errorf("failed to create user in Supabase: %w", err)
+	}
+
+	// Create user record in our database
+	user := &models.User{
+		ID:        authResp.User.ID.String(),
+		Email:     req.Email,
+		Role:      models.RoleFleetManager,
+		FleetID:   req.FleetID,
+		FullName:  req.FullName,
+		IsActive:  true,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	// Log successful registration
+	s.auditService.LogAuthenticationAttempt(user.ID, models.OutcomeSuccess, "Fleet manager registered successfully")
+
+	return user, nil
+}
+
+// RegisterDriver registers a new driver
+func (s *authService) RegisterDriver(username, password, fleetID string) (*models.User, error) {
+	// Validate password complexity
+	if err := s.validatePasswordComplexity(password); err != nil {
+		return nil, fmt.Errorf("password validation failed: %w", err)
+	}
+
+	// Generate a unique email for the driver (since Supabase requires email)
+	driverEmail := fmt.Sprintf("%s@driver.fleet.local", username)
+
+	// Create user in Supabase Auth
+	authResp, err := s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).Signup(types.SignupRequest{
+		Email:    driverEmail,
+		Password: password,
+		Data: map[string]interface{}{
+			"role":     string(models.RoleDriver),
+			"fleet_id": fleetID,
+			"username": username,
+		},
+	})
+	if err != nil {
+		s.auditService.LogAuthenticationAttempt("", models.OutcomeFailure, fmt.Sprintf("Driver registration failed: %v", err))
+		return nil, fmt.Errorf("failed to create user in Supabase: %w", err)
+	}
+
+	// Create user record in our database
+	user := &models.User{
+		ID:        authResp.User.ID.String(),
+		Username:  username,
+		Email:     driverEmail,
+		Role:      models.RoleDriver,
+		FleetID:   fleetID,
+		IsActive:  true,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	// Log successful registration
+	s.auditService.LogAuthenticationAttempt(user.ID, models.OutcomeSuccess, "Driver registered successfully")
+
+	return user, nil
+}
+
+// Login authenticates a user and returns tokens
+func (s *authService) Login(credentials models.LoginRequest) (*models.AuthResponse, error) {
+	var email string
+	var userID string
+
+	// Determine login method (email or username)
+	if credentials.Email != "" {
+		email = credentials.Email
+	} else if credentials.Username != "" {
+		// For drivers, convert username to email format
+		email = fmt.Sprintf("%s@driver.fleet.local", credentials.Username)
+	} else {
+		s.auditService.LogAuthenticationAttempt("", models.OutcomeFailure, "Login failed: no email or username provided")
+		return nil, fmt.Errorf("email or username is required")
+	}
+
+	// Authenticate with Supabase
+	authResp, err := s.supabaseClient.Auth().SignInWithEmailPassword(email, credentials.Password)
+	if err != nil {
+		s.auditService.LogAuthenticationAttempt("", models.OutcomeFailure, fmt.Sprintf("Login failed for %s: %v", email, err))
+		return nil, fmt.Errorf("authentication failed: %w", err)
+	}
+
+	userID = authResp.User.ID.String()
+
+	// Extract user metadata
+	role := models.UserRole(authResp.User.UserMetadata["role"].(string))
+	fleetID := authResp.User.UserMetadata["fleet_id"].(string)
+
+	// Create our user object
+	user := &models.User{
+		ID:       userID,
+		Role:     role,
+		FleetID:  fleetID,
+		IsActive: true,
+	}
+
+	if role == models.RoleFleetManager {
+		user.Email = email
+		if fullName, ok := authResp.User.UserMetadata["full_name"].(string); ok {
+			user.FullName = fullName
+		}
+	} else {
+		user.Email = email // Keep the generated email for drivers
+		if username, ok := authResp.User.UserMetadata["username"].(string); ok {
+			user.Username = username
+		}
+	}
+
+	// Generate our own JWT tokens with custom claims
+	accessToken, err := s.generateAccessToken(userID, role, fleetID)
+	if err != nil {
+		s.auditService.LogAuthenticationAttempt(userID, models.OutcomeFailure, fmt.Sprintf("Token generation failed: %v", err))
+		return nil, fmt.Errorf("failed to generate access token: %w", err)
+	}
+
+	refreshToken, err := s.generateRefreshToken(userID, role, fleetID)
+	if err != nil {
+		s.auditService.LogAuthenticationAttempt(userID, models.OutcomeFailure, fmt.Sprintf("Refresh token generation failed: %v", err))
+		return nil, fmt.Errorf("failed to generate refresh token: %w", err)
+	}
+
+	// Log successful login
+	s.auditService.LogAuthenticationAttempt(userID, models.OutcomeSuccess, "User logged in successfully")
+
+	return &models.AuthResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresIn:    int(s.config.AccessTokenExpiry.Seconds()),
+		User:         *user,
+	}, nil
+}
+
+// ValidateToken validates a JWT token and returns claims
+func (s *authService) ValidateToken(tokenString string) (*models.TokenClaims, error) {
+	token, err := jwt.ParseWithClaims(tokenString, &models.TokenClaims{}, func(token *jwt.Token) (interface{}, error) {
+		// Validate signing method
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return []byte(s.config.JWTSecret), nil
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse token: %w", err)
+	}
+
+	if claims, ok := token.Claims.(*models.TokenClaims); ok && token.Valid {
+		return claims, nil
+	}
+
+	return nil, fmt.Errorf("invalid token")
+}
+
+// RefreshToken generates new tokens using a refresh token
+func (s *authService) RefreshToken(refreshToken string) (*models.AuthResponse, error) {
+	// Parse refresh token to get user ID
+	token, err := jwt.Parse(refreshToken, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return []byte(s.config.JWTSecret), nil
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("invalid refresh token: %w", err)
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok || !token.Valid {
+		return nil, fmt.Errorf("invalid refresh token claims")
+	}
+
+	userID, ok := claims["user_id"].(string)
+	if !ok {
+		return nil, fmt.Errorf("invalid user ID in refresh token")
+	}
+
+	// Get user information from Supabase
+	// Note: In a real implementation, you might want to store user info in your database
+	// For now, we'll need to get it from Supabase or store it in the refresh token
+	role, ok := claims["role"].(string)
+	if !ok {
+		return nil, fmt.Errorf("invalid role in refresh token")
+	}
+
+	fleetID, ok := claims["fleet_id"].(string)
+	if !ok {
+		return nil, fmt.Errorf("invalid fleet ID in refresh token")
+	}
+
+	// Generate new tokens
+	newAccessToken, err := s.generateAccessToken(userID, models.UserRole(role), fleetID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate new access token: %w", err)
+	}
+
+	newRefreshToken, err := s.generateRefreshToken(userID, models.UserRole(role), fleetID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate new refresh token: %w", err)
+	}
+
+	// Create user object for response
+	user := &models.User{
+		ID:       userID,
+		Role:     models.UserRole(role),
+		FleetID:  fleetID,
+		IsActive: true,
+	}
+
+	return &models.AuthResponse{
+		AccessToken:  newAccessToken,
+		RefreshToken: newRefreshToken,
+		ExpiresIn:    int(s.config.AccessTokenExpiry.Seconds()),
+		User:         *user,
+	}, nil
+}
+
+// ResetPassword initiates a password reset process
+func (s *authService) ResetPassword(email string) error {
+	// Use Supabase's password reset functionality
+	err := s.supabaseClient.Auth().Recover(types.RecoverRequest{
+		Email: email,
+	})
+	if err != nil {
+		s.auditService.LogAuthenticationAttempt("", models.OutcomeFailure, fmt.Sprintf("Password reset failed for %s: %v", email, err))
+		return fmt.Errorf("failed to send password reset email: %w", err)
+	}
+
+	// Log password reset request
+	s.auditService.LogAuthenticationAttempt("", models.OutcomeSuccess, fmt.Sprintf("Password reset requested for %s", email))
+
+	return nil
+}
+
+// generateAccessToken creates a JWT access token with user claims
+func (s *authService) generateAccessToken(userID string, role models.UserRole, fleetID string) (string, error) {
+	claims := &models.TokenClaims{
+		UserID:  userID,
+		Role:    role,
+		FleetID: fleetID,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.config.AccessTokenExpiry)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			NotBefore: jwt.NewNumericDate(time.Now()),
+			Issuer:    "fleet-auth-service",
+			Subject:   userID,
+			ID:        uuid.New().String(),
+		},
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	return token.SignedString([]byte(s.config.JWTSecret))
+}
+
+// generateRefreshToken creates a JWT refresh token
+func (s *authService) generateRefreshToken(userID string, role models.UserRole, fleetID string) (string, error) {
+	claims := jwt.MapClaims{
+		"user_id":  userID,
+		"role":     string(role),
+		"fleet_id": fleetID,
+		"type":     "refresh",
+		"exp":      time.Now().Add(s.config.RefreshTokenExpiry).Unix(),
+		"iat":      time.Now().Unix(),
+		"jti":      uuid.New().String(),
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	return token.SignedString([]byte(s.config.JWTSecret))
+}
+
+// validatePasswordComplexity validates password meets complexity requirements
+func (s *authService) validatePasswordComplexity(password string) error {
+	if len(password) < 8 {
+		return fmt.Errorf("password must be at least 8 characters long")
+	}
+
+	// Check for at least one uppercase letter
+	if matched, _ := regexp.MatchString(`[A-Z]`, password); !matched {
+		return fmt.Errorf("password must contain at least one uppercase letter")
+	}
+
+	// Check for at least one lowercase letter
+	if matched, _ := regexp.MatchString(`[a-z]`, password); !matched {
+		return fmt.Errorf("password must contain at least one lowercase letter")
+	}
+
+	// Check for at least one digit
+	if matched, _ := regexp.MatchString(`[0-9]`, password); !matched {
+		return fmt.Errorf("password must contain at least one digit")
+	}
+
+	// Check for at least one special character
+	if matched, _ := regexp.MatchString(`[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]`, password); !matched {
+		return fmt.Errorf("password must contain at least one special character")
+	}
+
+	return nil
+}
+
+// generateRandomPassword generates a random password for temporary use
+func (s *authService) generateRandomPassword(length int) (string, error) {
+	if length < 8 {
+		length = 12 // Default to 12 characters
+	}
+
+	// Character sets
+	lowercase := "abcdefghijklmnopqrstuvwxyz"
+	uppercase := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	digits := "0123456789"
+	special := "!@#$%^&*"
+
+	// Ensure at least one character from each set
+	var password strings.Builder
+
+	// Add one from each required set
+	if err := s.addRandomChar(&password, uppercase); err != nil {
+		return "", err
+	}
+	if err := s.addRandomChar(&password, lowercase); err != nil {
+		return "", err
+	}
+	if err := s.addRandomChar(&password, digits); err != nil {
+		return "", err
+	}
+	if err := s.addRandomChar(&password, special); err != nil {
+		return "", err
+	}
+
+	// Fill the rest with random characters from all sets
+	allChars := lowercase + uppercase + digits + special
+	for i := 4; i < length; i++ {
+		if err := s.addRandomChar(&password, allChars); err != nil {
+			return "", err
+		}
+	}
+
+	return password.String(), nil
+}
+
+// addRandomChar adds a random character from the given set to the builder
+func (s *authService) addRandomChar(builder *strings.Builder, charset string) error {
+	randomBytes := make([]byte, 1)
+	if _, err := rand.Read(randomBytes); err != nil {
+		return err
+	}
+
+	index := int(randomBytes[0]) % len(charset)
+	builder.WriteByte(charset[index])
+	return nil
+}

@@ -4,13 +4,15 @@ import (
 	"fleet-auth-service/internal/config"
 	"fmt"
 
+	"github.com/supabase-community/auth-go"
 	"github.com/supabase-community/supabase-go"
 )
 
 // SupabaseClient wraps the Supabase client with additional functionality
 type SupabaseClient struct {
-	client *supabase.Client
-	config *config.Config
+	client     *supabase.Client
+	authClient auth.Client
+	config     *config.Config
 }
 
 // NewSupabaseClient creates a new Supabase client
@@ -24,9 +26,12 @@ func NewSupabaseClient(cfg *config.Config) (*SupabaseClient, error) {
 		return nil, fmt.Errorf("failed to create supabase client: %w", err)
 	}
 
+	authClient := auth.New(cfg.SupabaseURL, cfg.SupabaseServiceKey)
+
 	return &SupabaseClient{
-		client: client,
-		config: cfg,
+		client:     client,
+		authClient: authClient,
+		config:     cfg,
 	}, nil
 }
 
@@ -48,4 +53,9 @@ func (sc *SupabaseClient) HealthCheck() error {
 // GetConfig returns the configuration
 func (sc *SupabaseClient) GetConfig() *config.Config {
 	return sc.config
+}
+
+// Auth returns the auth client
+func (sc *SupabaseClient) Auth() auth.Client {
+	return sc.authClient
 }
