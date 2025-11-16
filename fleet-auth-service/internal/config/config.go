@@ -29,6 +29,14 @@ type Config struct {
 
 	// Environment
 	Environment string
+
+	// Security configuration
+	BcryptCost       int
+	MaxLoginAttempts int
+	LockoutDuration  time.Duration
+
+	// Audit configuration
+	AuditLogRetentionDays int
 }
 
 // Load loads configuration from environment variables
@@ -52,6 +60,14 @@ func Load() (*Config, error) {
 
 		// Database configuration
 		DatabaseURL: getEnv("DATABASE_URL", ""),
+
+		// Security configuration
+		BcryptCost:       getIntEnv("BCRYPT_COST", 12),
+		MaxLoginAttempts: getIntEnv("MAX_LOGIN_ATTEMPTS", 5),
+		LockoutDuration:  getDurationEnv("LOCKOUT_DURATION", 15*time.Minute),
+
+		// Audit configuration
+		AuditLogRetentionDays: getIntEnv("AUDIT_LOG_RETENTION_DAYS", 365),
 	}
 
 	// Validate required configuration
@@ -75,6 +91,25 @@ func (c *Config) validate() error {
 		if value == "" {
 			return fmt.Errorf("required environment variable %s is not set", key)
 		}
+	}
+
+	// Validate JWT secret length for security
+	if len(c.JWTSecret) < 32 {
+		return fmt.Errorf("JWT_SECRET must be at least 32 characters long for security")
+	}
+
+	// Validate bcrypt cost range
+	if c.BcryptCost < 10 || c.BcryptCost > 15 {
+		return fmt.Errorf("BCRYPT_COST must be between 10 and 15")
+	}
+
+	// Validate token expiry settings
+	if c.AccessTokenExpiry <= 0 {
+		return fmt.Errorf("ACCESS_TOKEN_EXPIRY must be positive")
+	}
+
+	if c.RefreshTokenExpiry <= c.AccessTokenExpiry {
+		return fmt.Errorf("REFRESH_TOKEN_EXPIRY must be longer than ACCESS_TOKEN_EXPIRY")
 	}
 
 	return nil
