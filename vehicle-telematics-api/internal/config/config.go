@@ -16,6 +16,7 @@ type Config struct {
 	LogLevel            string
 	DBMaxConnections    int
 	DBConnectionTimeout time.Duration
+	AuthServiceURL      string
 }
 
 // Load reads configuration from environment variables
@@ -30,6 +31,7 @@ func Load() (*Config, error) {
 		LogLevel:            getEnv("LOG_LEVEL", "info"),
 		DBMaxConnections:    getEnvAsInt("DB_MAX_CONNECTIONS", 10),
 		DBConnectionTimeout: getEnvAsDuration("DB_CONNECTION_TIMEOUT", 30*time.Second),
+		AuthServiceURL:      getEnv("AUTH_SERVICE_URL", "http://localhost:8081"),
 	}
 
 	// Validate required fields

@@ -22,6 +22,7 @@ type Config struct {
 	EndLat        float64
 	EndLon        float64
 	TelematicsURL string
+	AuthToken     string
 }
 
 // ParseFlags parses command-line flags and returns a Config
@@ -31,6 +32,8 @@ func ParseFlags() (*Config, error) {
 
 	// Get default telematics URL from env or use default
 	defaultURL := getEnv("TELEMATICS_URL", DefaultTelematicsURL)
+	// Get auth token from env
+	defaultAuthToken := getEnv("AUTH_TOKEN", "")
 
 	config := &Config{}
 
@@ -41,6 +44,7 @@ func ParseFlags() (*Config, error) {
 	flag.Float64Var(&config.EndLat, "end_lat", 0, "Ending latitude (required, -90 to 90)")
 	flag.Float64Var(&config.EndLon, "end_lon", 0, "Ending longitude (required, -180 to 180)")
 	flag.StringVar(&config.TelematicsURL, "telematics_url", defaultURL, "Telematics API URL")
+	flag.StringVar(&config.AuthToken, "auth_token", defaultAuthToken, "Authentication token for driver")
 
 	flag.Parse()
 
@@ -81,6 +85,11 @@ func (c *Config) Validate() error {
 	// Validate end longitude
 	if c.EndLon < -180 || c.EndLon > 180 {
 		return fmt.Errorf("end_lon must be between -180 and 180, got: %f", c.EndLon)
+	}
+
+	// Validate auth token
+	if c.AuthToken == "" {
+		return fmt.Errorf("auth_token is required for driver authentication")
 	}
 
 	return nil

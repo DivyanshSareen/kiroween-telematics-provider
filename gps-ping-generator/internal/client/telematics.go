@@ -14,8 +14,9 @@ import (
 
 // TelematicsClient handles communication with the vehicle telematics API
 type TelematicsClient struct {
-	baseURL string
-	client  *http.Client
+	baseURL   string
+	authToken string
+	client    *http.Client
 }
 
 // SubmissionResult represents the response from the telematics API
@@ -34,9 +35,10 @@ type telematicsResponse struct {
 }
 
 // NewTelematicsClient creates a new telematics API client
-func NewTelematicsClient(baseURL string) *TelematicsClient {
+func NewTelematicsClient(baseURL, authToken string) *TelematicsClient {
 	return &TelematicsClient{
-		baseURL: baseURL,
+		baseURL:   baseURL,
+		authToken: authToken,
 		client: &http.Client{
 			Timeout: 30 * time.Second,
 		},
@@ -60,6 +62,11 @@ func (c *TelematicsClient) SubmitPings(pings []models.GPSPing) (*SubmissionResul
 
 	// Set Content-Type header to application/json
 	req.Header.Set("Content-Type", "application/json")
+
+	// Set Authorization header with Bearer token
+	if c.authToken != "" {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", c.authToken))
+	}
 
 	// Execute the request
 	resp, err := c.client.Do(req)

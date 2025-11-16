@@ -46,6 +46,9 @@ func main() {
 	tripService := service.NewTripService(tripRepo)
 	driverService := service.NewDriverService(driverRepo)
 
+	// Initialize authentication middleware
+	authMiddleware := middleware.NewAuthMiddleware(cfg.AuthServiceURL)
+
 	// Initialize handlers
 	healthHandler := handler.NewHealthHandler(db)
 	fleetHandler := handler.NewFleetHandler(fleetService)
@@ -57,23 +60,23 @@ func main() {
 	mux := http.NewServeMux()
 
 	// Register routes
-	// Health check
+	// Health check (no authentication required)
 	mux.HandleFunc("/health", healthHandler.HandleHealth)
 
-	// Fleet endpoints
-	mux.HandleFunc("/api/fleet/overview", fleetHandler.HandleFleetOverview)
+	// Protected Fleet endpoints (require fleet manager authentication)
+	mux.Handle("/api/fleet/overview", authMiddleware.ChainFleetManagerMiddleware(http.HandlerFunc(fleetHandler.HandleFleetOverview)))
 
-	// Vehicle endpoints
-	mux.HandleFunc("/api/vehicles", vehicleHandler.HandleVehicleList)
-	mux.HandleFunc("/api/vehicles/", vehicleHandler.HandleVehicleDetails)
+	// Protected Vehicle endpoints (require fleet manager authentication)
+	mux.Handle("/api/vehicles", authMiddleware.ChainFleetManagerMiddleware(http.HandlerFunc(vehicleHandler.HandleVehicleList)))
+	mux.Handle("/api/vehicles/", authMiddleware.ChainFleetManagerMiddleware(http.HandlerFunc(vehicleHandler.HandleVehicleDetails)))
 
-	// Trip endpoints
-	mux.HandleFunc("/api/trips/analytics", tripHandler.HandleTripAnalytics)
-	mux.HandleFunc("/api/trips/recent", tripHandler.HandleRecentTrips)
-	mux.HandleFunc("/api/trips/", tripHandler.HandleTripDetails)
+	// Protected Trip endpoints (require fleet manager authentication)
+	mux.Handle("/api/trips/analytics", authMiddleware.ChainFleetManagerMiddleware(http.HandlerFunc(tripHandler.HandleTripAnalytics)))
+	mux.Handle("/api/trips/recent", authMiddleware.ChainFleetManagerMiddleware(http.HandlerFunc(tripHandler.HandleRecentTrips)))
+	mux.Handle("/api/trips/", authMiddleware.ChainFleetManagerMiddleware(http.HandlerFunc(tripHandler.HandleTripDetails)))
 
-	// Driver endpoints
-	mux.HandleFunc("/api/drivers/performance", driverHandler.HandleDriverPerformance)
+	// Protected Driver endpoints (require fleet manager authentication)
+	mux.Handle("/api/drivers/performance", authMiddleware.ChainFleetManagerMiddleware(http.HandlerFunc(driverHandler.HandleDriverPerformance)))
 
 	// Apply middleware chain (logging, CORS)
 	handler := middleware.LoggingMiddleware(mux)

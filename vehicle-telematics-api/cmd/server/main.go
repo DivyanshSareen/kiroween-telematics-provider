@@ -15,6 +15,7 @@ import (
 
 	"vehicle-telematics-api/internal/config"
 	"vehicle-telematics-api/internal/handler"
+	"vehicle-telematics-api/internal/middleware"
 	"vehicle-telematics-api/internal/repository"
 	"vehicle-telematics-api/internal/service"
 )
@@ -37,6 +38,9 @@ func main() {
 
 	log.Println("Database connection established")
 
+	// Initialize authentication middleware
+	authMiddleware := middleware.NewAuthMiddleware(cfg.AuthServiceURL)
+
 	// Initialize repository
 	repo := repository.NewGPSRepository(db)
 
@@ -48,7 +52,9 @@ func main() {
 
 	// Setup HTTP routes
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/gps", gpsHandler.HandleGPSIngest)
+	// Protected GPS endpoint (requires driver authentication)
+	mux.Handle("/api/gps", authMiddleware.ChainDriverMiddleware(http.HandlerFunc(gpsHandler.HandleGPSIngest)))
+	// Health check (no authentication required)
 	mux.HandleFunc("/health", gpsHandler.HandleHealth)
 
 	// Create HTTP server

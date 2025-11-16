@@ -43,7 +43,7 @@ func main() {
 	osrmClient := client.NewOSRMClient()
 	routeService := service.NewRouteService(osrmClient)
 	pingService := service.NewPingService(routeService)
-	telematicsClient := client.NewTelematicsClient(cfg.TelematicsURL)
+	telematicsClient := client.NewTelematicsClient(cfg.TelematicsURL, cfg.AuthToken)
 
 	// Fetch route from OSRM
 	log.Printf("Fetching route from OSRM...")

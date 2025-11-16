@@ -17,6 +17,7 @@ type Config struct {
 	DBConnectionTimeout time.Duration
 	AllowedOrigins      []string
 	DefaultFleetID      int64
+	AuthServiceURL      string
 }
 
 func Load() (*Config, error) {
@@ -31,6 +32,7 @@ func Load() (*Config, error) {
 		DBConnectionTimeout: getEnvAsDuration("DB_CONNECTION_TIMEOUT", 10*time.Second),
 		AllowedOrigins:      getEnvAsSlice("ALLOWED_ORIGINS", []string{"http://localhost:3000"}),
 		DefaultFleetID:      getEnvAsInt64("DEFAULT_FLEET_ID", 1),
+		AuthServiceURL:      getEnv("AUTH_SERVICE_URL", "http://localhost:8081"),
 	}
 
 	if err := cfg.Validate(); err != nil {
