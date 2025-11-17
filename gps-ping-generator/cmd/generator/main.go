@@ -21,7 +21,7 @@ func main() {
 		log.Printf("Configuration error: %v", err)
 		fmt.Fprintf(os.Stderr, "\nUsage:\n")
 		fmt.Fprintf(os.Stderr, "  -vehicle_id int     Vehicle ID (required)\n")
-		fmt.Fprintf(os.Stderr, "  -driver_id int      Driver ID (required)\n")
+		fmt.Fprintf(os.Stderr, "  -user_id int        User ID (required)\n")
 		fmt.Fprintf(os.Stderr, "  -start_lat float    Starting latitude (required, -90 to 90)\n")
 		fmt.Fprintf(os.Stderr, "  -start_lon float    Starting longitude (required, -180 to 180)\n")
 		fmt.Fprintf(os.Stderr, "  -end_lat float      Ending latitude (required, -90 to 90)\n")
@@ -34,7 +34,7 @@ func main() {
 	log.Printf("Starting GPS Ping Generator")
 	log.Printf("Input parameters:")
 	log.Printf("  Vehicle ID: %d", cfg.VehicleID)
-	log.Printf("  Driver ID: %d", cfg.DriverID)
+	log.Printf("  User ID: %d", cfg.UserID)
 	log.Printf("  Start coordinates: (%.6f, %.6f)", cfg.StartLat, cfg.StartLon)
 	log.Printf("  End coordinates: (%.6f, %.6f)", cfg.EndLat, cfg.EndLon)
 	log.Printf("  Telematics API URL: %s", cfg.TelematicsURL)
@@ -66,7 +66,7 @@ func main() {
 	// Generate GPS pings with timestamps
 	log.Printf("Generating GPS pings...")
 	startTime := time.Now()
-	pings, err := pingService.GeneratePings(route.Legs[0].Steps, cfg.VehicleID, cfg.DriverID, startTime)
+	pings, err := pingService.GeneratePings(route.Legs[0].Steps, cfg.VehicleID, cfg.UserID, startTime)
 	if err != nil {
 		log.Fatalf("Failed to generate GPS pings: %v", err)
 	}

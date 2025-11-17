@@ -16,7 +16,7 @@ const (
 // Config holds the configuration for the GPS ping generator
 type Config struct {
 	VehicleID     int64
-	DriverID      int64
+	UserID        int64
 	StartLat      float64
 	StartLon      float64
 	EndLat        float64
@@ -38,13 +38,13 @@ func ParseFlags() (*Config, error) {
 	config := &Config{}
 
 	flag.Int64Var(&config.VehicleID, "vehicle_id", 0, "Vehicle ID (required)")
-	flag.Int64Var(&config.DriverID, "driver_id", 0, "Driver ID (required)")
+	flag.Int64Var(&config.UserID, "user_id", 0, "User ID (required)")
 	flag.Float64Var(&config.StartLat, "start_lat", 0, "Starting latitude (required, -90 to 90)")
 	flag.Float64Var(&config.StartLon, "start_lon", 0, "Starting longitude (required, -180 to 180)")
 	flag.Float64Var(&config.EndLat, "end_lat", 0, "Ending latitude (required, -90 to 90)")
 	flag.Float64Var(&config.EndLon, "end_lon", 0, "Ending longitude (required, -180 to 180)")
 	flag.StringVar(&config.TelematicsURL, "telematics_url", defaultURL, "Telematics API URL")
-	flag.StringVar(&config.AuthToken, "auth_token", defaultAuthToken, "Authentication token for driver")
+	flag.StringVar(&config.AuthToken, "auth_token", defaultAuthToken, "Authentication token for user")
 
 	flag.Parse()
 
@@ -62,9 +62,9 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("vehicle_id must be a positive integer, got: %d", c.VehicleID)
 	}
 
-	// Validate driver ID
-	if c.DriverID <= 0 {
-		return fmt.Errorf("driver_id must be a positive integer, got: %d", c.DriverID)
+	// Validate user ID
+	if c.UserID <= 0 {
+		return fmt.Errorf("user_id must be a positive integer, got: %d", c.UserID)
 	}
 
 	// Validate start latitude
@@ -89,7 +89,7 @@ func (c *Config) Validate() error {
 
 	// Validate auth token
 	if c.AuthToken == "" {
-		return fmt.Errorf("auth_token is required for driver authentication")
+		return fmt.Errorf("auth_token is required for user authentication")
 	}
 
 	return nil

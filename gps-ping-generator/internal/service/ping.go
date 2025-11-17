@@ -24,7 +24,7 @@ func NewPingService(routeService *RouteService) *PingService {
 // and calculates cumulative timestamps starting from the provided start time
 func (s *PingService) GeneratePings(
 	steps []models.OSRMStep,
-	vehicleID, driverID int64,
+	vehicleID, userID int64,
 	startTime time.Time,
 ) ([]models.GPSPing, error) {
 	if len(steps) == 0 {
@@ -55,7 +55,7 @@ func (s *PingService) GeneratePings(
 		for _, coord := range coords {
 			ping := models.GPSPing{
 				VehicleID: vehicleID,
-				DriverID:  driverID,
+				UserID:    userID,
 				Latitude:  coord.Lat,
 				Longitude: coord.Lon,
 				Timestamp: startTime.Add(cumulativeTime),

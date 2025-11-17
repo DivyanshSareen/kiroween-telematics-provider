@@ -7,7 +7,7 @@ A Go microservice that generates realistic GPS tracking data for testing vehicle
 - **Realistic Routes**: Uses OSRM API to generate routes on real roads
 - **Accurate Timestamps**: Calculates timestamps based on actual route distance and duration
 - **Automatic Submission**: Submits generated GPS pings directly to the telematics API
-- **Configurable Parameters**: Specify vehicle ID, driver ID, and start/end coordinates
+- **Configurable Parameters**: Specify vehicle ID, user ID, and start/end coordinates
 - **Comprehensive Logging**: Detailed logs for debugging and verification
 
 ## Prerequisites
@@ -39,7 +39,7 @@ The binary will be created at `bin/gps-ping-generator`.
 ```bash
 ./bin/gps-ping-generator \
     -vehicle_id <vehicle_id> \
-    -driver_id <driver_id> \
+    -user_id <user_id> \
     -start_lat <start_latitude> \
     -start_lon <start_longitude> \
     -end_lat <end_latitude> \
@@ -51,7 +51,7 @@ The binary will be created at `bin/gps-ping-generator`.
 | Flag | Type | Required | Description | Valid Range |
 |------|------|----------|-------------|-------------|
 | `-vehicle_id` | int | Yes | Vehicle identifier | Positive integer |
-| `-driver_id` | int | Yes | Driver identifier | Positive integer |
+| `-user_id` | int | Yes | User identifier | Positive integer |
 | `-start_lat` | float | Yes | Starting latitude | -90 to 90 |
 | `-start_lon` | float | Yes | Starting longitude | -180 to 180 |
 | `-end_lat` | float | Yes | Ending latitude | -90 to 90 |
@@ -64,7 +64,7 @@ The binary will be created at `bin/gps-ping-generator`.
 ```bash
 ./bin/gps-ping-generator \
     -vehicle_id 1001 \
-    -driver_id 2001 \
+    -user_id 2001 \
     -start_lat 37.7749 \
     -start_lon -122.4194 \
     -end_lat 37.8044 \
@@ -75,7 +75,7 @@ The binary will be created at `bin/gps-ping-generator`.
 ```bash
 ./bin/gps-ping-generator \
     -vehicle_id 1002 \
-    -driver_id 2002 \
+    -user_id 2002 \
     -start_lat 40.7128 \
     -start_lon -74.0060 \
     -end_lat 40.6782 \
@@ -86,7 +86,7 @@ The binary will be created at `bin/gps-ping-generator`.
 ```bash
 ./bin/gps-ping-generator \
     -vehicle_id 1003 \
-    -driver_id 2003 \
+    -user_id 2003 \
     -start_lat 34.0522 \
     -start_lon -118.2437 \
     -end_lat 34.0195 \
@@ -106,7 +106,7 @@ This runs a pre-configured example from San Francisco to Oakland.
 1. **Route Fetching**: Queries the OSRM API to get a realistic driving route between start and end coordinates
 2. **Polyline Decoding**: Decodes the route geometry into individual GPS coordinates
 3. **Timestamp Calculation**: Distributes timestamps across coordinates based on route distance and duration
-4. **Ping Generation**: Creates GPS ping objects with vehicle ID, driver ID, coordinates, and timestamps
+4. **Ping Generation**: Creates GPS ping objects with vehicle ID, user ID, coordinates, and timestamps
 5. **API Submission**: Submits the generated pings to the telematics API via HTTP POST
 
 ## Output
@@ -117,7 +117,7 @@ The generator provides detailed logging throughout the process:
 2024/01/15 10:30:00 Starting GPS Ping Generator
 2024/01/15 10:30:00 Input parameters:
 2024/01/15 10:30:00   Vehicle ID: 1001
-2024/01/15 10:30:00   Driver ID: 2001
+2024/01/15 10:30:00   User ID: 2001
 2024/01/15 10:30:00   Start coordinates: (37.774900, -122.419400)
 2024/01/15 10:30:00   End coordinates: (37.804400, -122.271200)
 2024/01/15 10:30:00   Telematics API URL: http://localhost:8080
@@ -192,7 +192,7 @@ You can override the telematics API URL using the `-telematics_url` flag:
 ```bash
 ./bin/gps-ping-generator \
     -vehicle_id 1001 \
-    -driver_id 2001 \
+    -user_id 2001 \
     -start_lat 37.7749 \
     -start_lon -122.4194 \
     -end_lat 37.8044 \
@@ -238,7 +238,7 @@ curl http://localhost:8080/api/gps/vehicle/1001
 
 - Ensure all required flags are provided
 - Verify coordinate values are within valid ranges
-- Check that vehicle_id and driver_id are positive integers
+- Check that vehicle_id and user_id are positive integers
 
 ## License
 

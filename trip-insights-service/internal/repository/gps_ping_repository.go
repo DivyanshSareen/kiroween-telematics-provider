@@ -73,7 +73,7 @@ func (r *gpsPingRepository) GetVehiclesWithUnassignedPings(excludeAfter time.Tim
 // until the next processing run when enough time has passed to determine if the trip has ended.
 func (r *gpsPingRepository) GetUnassignedPings(vehicleID int64, excludeAfter time.Time) ([]models.GPSPing, error) {
 	query := `
-		SELECT id, vehicle_id, driver_id, latitude, longitude, timestamp, trip_id, created_at
+		SELECT id, vehicle_id, user_id, latitude, longitude, timestamp, trip_id, created_at
 		FROM gps_pings
 		WHERE vehicle_id = $1
 		  AND trip_id IS NULL
@@ -93,7 +93,7 @@ func (r *gpsPingRepository) GetUnassignedPings(vehicleID int64, excludeAfter tim
 		if err := rows.Scan(
 			&ping.ID,
 			&ping.VehicleID,
-			&ping.DriverID,
+			&ping.UserID,
 			&ping.Latitude,
 			&ping.Longitude,
 			&ping.Timestamp,

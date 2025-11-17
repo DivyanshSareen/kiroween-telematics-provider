@@ -41,7 +41,7 @@ func (r *postgresGPSRepository) InsertGPSPing(ping *models.GPSPing) (int64, erro
 	}
 
 	query := `
-		INSERT INTO gps_pings (id, vehicle_id, driver_id, latitude, longitude, timestamp)
+		INSERT INTO gps_pings (id, vehicle_id, user_id, latitude, longitude, timestamp)
 		VALUES ($1, $2, $3, $4, $5, $6)
 	`
 
@@ -49,7 +49,7 @@ func (r *postgresGPSRepository) InsertGPSPing(ping *models.GPSPing) (int64, erro
 		query,
 		id,
 		ping.VehicleID,
-		ping.DriverID,
+		ping.UserID,
 		ping.Latitude,
 		ping.Longitude,
 		ping.Timestamp,
@@ -106,7 +106,7 @@ func (r *postgresGPSRepository) InsertGPSPingBatch(pings []*models.GPSPing) ([]i
 			rows[i] = []interface{}{
 				ids[i],
 				ping.VehicleID,
-				ping.DriverID,
+				ping.UserID,
 				ping.Latitude,
 				ping.Longitude,
 				ping.Timestamp,
@@ -117,7 +117,7 @@ func (r *postgresGPSRepository) InsertGPSPingBatch(pings []*models.GPSPing) ([]i
 		copyCount, err := tx.CopyFrom(
 			ctx,
 			pgx.Identifier{"gps_pings"},
-			[]string{"id", "vehicle_id", "driver_id", "latitude", "longitude", "timestamp"},
+			[]string{"id", "vehicle_id", "user_id", "latitude", "longitude", "timestamp"},
 			pgx.CopyFromRows(rows),
 		)
 		if err != nil {

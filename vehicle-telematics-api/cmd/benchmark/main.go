@@ -13,7 +13,7 @@ import (
 
 type GPSPing struct {
 	VehicleID int64     `json:"vehicle_id"`
-	DriverID  int64     `json:"driver_id"`
+	UserID    int64     `json:"user_id"`
 	Latitude  float64   `json:"latitude"`
 	Longitude float64   `json:"longitude"`
 	Timestamp time.Time `json:"timestamp"`
@@ -40,7 +40,7 @@ var (
 
 // Test data
 var vehicles = []int64{12345, 12346, 12347}
-var drivers = []int64{67890, 67891, 67892}
+var users = []int64{67890, 67891, 67892}
 
 func main() {
 	flag.Parse()
@@ -194,9 +194,9 @@ func sendRequest() (time.Duration, error) {
 }
 
 func generateRandomGPSPing() GPSPing {
-	// Random vehicle and driver from test data
+	// Random vehicle and user from test data
 	vehicle := vehicles[rand.Intn(len(vehicles))]
-	driver := drivers[rand.Intn(len(drivers))]
+	user := users[rand.Intn(len(users))]
 
 	// Random coordinates (San Francisco area)
 	lat := 37.7 + rand.Float64()*0.2   // 37.7 to 37.9
@@ -204,7 +204,7 @@ func generateRandomGPSPing() GPSPing {
 
 	return GPSPing{
 		VehicleID: vehicle,
-		DriverID:  driver,
+		UserID:    user,
 		Latitude:  lat,
 		Longitude: lon,
 		Timestamp: time.Now().UTC(),
