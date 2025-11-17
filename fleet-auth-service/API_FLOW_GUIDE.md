@@ -586,7 +586,7 @@ curl -X POST http://localhost:8080/api/v1/auth/register/fleet-manager \
     "full_name": "Test Manager"
   }'
 
-# 3. Login
+# 3. Login (make sure email confirmation is disabled in Supabase)
 curl -X POST http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
@@ -597,6 +597,12 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 # 4. Use the access_token from response for protected endpoints
 curl -X GET http://localhost:8080/api/v1/users/drivers \
   -H "Authorization: Bearer <your_access_token>"
+```
+
+**Note:** To disable email confirmation in Supabase:
+1. Go to your Supabase Dashboard
+2. Navigate to Authentication → Settings
+3. Disable "Enable email confirmations"
 ```
 
 ---

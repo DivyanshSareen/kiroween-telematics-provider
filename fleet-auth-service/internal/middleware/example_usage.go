@@ -3,6 +3,7 @@ package middleware
 import (
 	"fleet-auth-service/internal/models"
 	"fleet-auth-service/internal/service"
+	"fmt"
 	"net/http"
 )
 
@@ -34,7 +35,7 @@ func ExampleUsage(authService service.AuthService, auditService service.AuditSer
 		fleetID, _ := GetFleetID(r)
 
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("Fleet Manager " + userID + " from fleet " + fleetID))
+		w.Write([]byte(fmt.Sprintf("Fleet Manager %s from fleet %d", userID, fleetID)))
 	})
 
 	// Apply JWT validation + fleet manager role requirement
@@ -47,7 +48,7 @@ func ExampleUsage(authService service.AuthService, auditService service.AuditSer
 		fleetID, _ := GetFleetID(r)
 
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("Driver " + userID + " from fleet " + fleetID))
+		w.Write([]byte(fmt.Sprintf("Driver %s from fleet %d", userID, fleetID)))
 	})
 
 	// Apply JWT validation + driver role requirement

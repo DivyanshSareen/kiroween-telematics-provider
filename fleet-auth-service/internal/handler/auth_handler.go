@@ -83,7 +83,7 @@ func (h *AuthHandler) RegisterDriver(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Username string `json:"username" validate:"required"`
 		Password string `json:"password" validate:"required,min=8"`
-		FleetID  string `json:"fleet_id" validate:"required"`
+		FleetID  int64  `json:"fleet_id" validate:"required"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

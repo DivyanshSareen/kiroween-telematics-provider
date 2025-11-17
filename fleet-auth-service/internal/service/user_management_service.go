@@ -238,7 +238,7 @@ func (s *userManagementService) getFleetManagerByID(fleetManagerID string) (*mod
 	user := &models.User{
 		ID:       fleetManagerID,
 		Role:     models.RoleFleetManager,
-		FleetID:  "mock-fleet-id", // This would come from the database
+		FleetID:  1, // This would come from the database
 		IsActive: true,
 	}
 
@@ -263,7 +263,7 @@ func (s *userManagementService) getDriverByID(driverID string) (*models.User, er
 	user := &models.User{
 		ID:       driverID,
 		Role:     models.RoleDriver,
-		FleetID:  "mock-fleet-id", // This would come from the database
+		FleetID:  1, // This would come from the database
 		IsActive: true,
 	}
 
@@ -271,7 +271,7 @@ func (s *userManagementService) getDriverByID(driverID string) (*models.User, er
 }
 
 // getDriversByFleetID retrieves all drivers for a specific fleet
-func (s *userManagementService) getDriversByFleetID(fleetID string) ([]models.User, error) {
+func (s *userManagementService) getDriversByFleetID(fleetID int64) ([]models.User, error) {
 	// Note: This is a simplified implementation. In a real scenario, you would
 	// likely want to store user data in your own database for better querying.
 	// Supabase Auth doesn't provide direct filtering by metadata, so this would

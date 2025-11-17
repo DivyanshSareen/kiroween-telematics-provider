@@ -179,10 +179,10 @@ func GetUserRole(r *http.Request) (models.UserRole, error) {
 }
 
 // GetFleetID extracts fleet ID from request context
-func GetFleetID(r *http.Request) (string, error) {
+func GetFleetID(r *http.Request) (int64, error) {
 	userContext, ok := r.Context().Value(UserContextKey).(*models.UserContext)
 	if !ok {
-		return "", fmt.Errorf("user context not found in request")
+		return 0, fmt.Errorf("user context not found in request")
 	}
 	return userContext.FleetID, nil
 }

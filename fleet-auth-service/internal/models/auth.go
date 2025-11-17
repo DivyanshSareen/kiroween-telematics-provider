@@ -23,7 +23,7 @@ type AuthResponse struct {
 type TokenClaims struct {
 	UserID  string   `json:"user_id"`
 	Role    UserRole `json:"role"`
-	FleetID string   `json:"fleet_id"`
+	FleetID int64    `json:"fleet_id"`
 	jwt.RegisteredClaims
 }
 
@@ -32,20 +32,20 @@ type DriverRequest struct {
 	Username    string `json:"username" validate:"required"`
 	FullName    string `json:"full_name" validate:"required"`
 	PhoneNumber string `json:"phone_number,omitempty"`
-	VehicleID   string `json:"vehicle_id,omitempty"`
+	VehicleID   *int64 `json:"vehicle_id,omitempty"`
 }
 
 // FleetManagerRequest represents a request to create a fleet manager account
 type FleetManagerRequest struct {
-	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required,min=8"`
-	FleetID  string `json:"fleet_id" validate:"required"`
-	FullName string `json:"full_name" validate:"required"`
+	Email     string `json:"email" validate:"required,email"`
+	Password  string `json:"password" validate:"required,min=8"`
+	FleetName string `json:"fleet_name" validate:"required"`
+	FullName  string `json:"full_name" validate:"required"`
 }
 
 // UserContext represents the user context extracted from JWT token
 type UserContext struct {
 	UserID  string   `json:"user_id"`
 	Role    UserRole `json:"role"`
-	FleetID string   `json:"fleet_id"`
+	FleetID int64    `json:"fleet_id"`
 }

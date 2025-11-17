@@ -9,7 +9,7 @@ import (
 // AuthService defines the interface for authentication operations
 type AuthService interface {
 	RegisterFleetManager(req models.FleetManagerRequest) (*models.User, error)
-	RegisterDriver(username, password, fleetID string) (*models.User, error)
+	RegisterDriver(username, password string, fleetID int64) (*models.User, error)
 	Login(credentials models.LoginRequest) (*models.AuthResponse, error)
 	ValidateToken(token string) (*models.TokenClaims, error)
 	RefreshToken(refreshToken string) (*models.AuthResponse, error)

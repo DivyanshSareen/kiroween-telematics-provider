@@ -5,6 +5,7 @@ import (
 	"fleet-auth-service/internal/client"
 	"fleet-auth-service/internal/config"
 	"fleet-auth-service/internal/models"
+	"fleet-auth-service/internal/util"
 	"fmt"
 	"regexp"
 	"strings"
@@ -38,13 +39,12 @@ func (s *authService) RegisterFleetManager(req models.FleetManagerRequest) (*mod
 		return nil, fmt.Errorf("password validation failed: %w", err)
 	}
 
-	// Create user in Supabase Auth
+	// Create user in Supabase Auth FIRST to check if user already exists
 	authResp, err := s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).Signup(types.SignupRequest{
 		Email:    req.Email,
 		Password: req.Password,
 		Data: map[string]interface{}{
 			"role":      string(models.RoleFleetManager),
-			"fleet_id":  req.FleetID,
 			"full_name": req.FullName,
 		},
 	})
@@ -53,16 +53,71 @@ func (s *authService) RegisterFleetManager(req models.FleetManagerRequest) (*mod
 		return nil, fmt.Errorf("failed to create user in Supabase: %w", err)
 	}
 
+	userID := authResp.User.ID.String()
+	userUUID := authResp.User.ID
+
+	// Create the fleet WITHOUT owner_id first (we'll update it later)
+	fleetID, err := s.createFleet(req.FleetName, "")
+	if err != nil {
+		// ROLLBACK: Delete the auth user we just created
+		s.rollbackAuthUser(userUUID)
+		s.auditService.LogAuthenticationAttempt(userID, models.OutcomeFailure, fmt.Sprintf("Failed to create fleet: %v", err))
+		return nil, fmt.Errorf("failed to create fleet: %w", err)
+	}
+
+	// Update user metadata in Supabase Auth with fleet_id
+	_, err = s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).AdminUpdateUser(types.AdminUpdateUserRequest{
+		UserID: userUUID,
+		UserMetadata: map[string]interface{}{
+			"fleet_id": fleetID,
+		},
+	})
+	if err != nil {
+		// ROLLBACK: Delete fleet and auth user
+		s.rollbackFleet(fleetID)
+		s.rollbackAuthUser(userUUID)
+		s.auditService.LogAuthenticationAttempt(userID, models.OutcomeFailure, fmt.Sprintf("Failed to update user metadata: %v", err))
+		return nil, fmt.Errorf("failed to update user metadata: %w", err)
+	}
+
 	// Create user record in our database
 	user := &models.User{
-		ID:        authResp.User.ID.String(),
+		ID:        userID,
 		Email:     req.Email,
 		Role:      models.RoleFleetManager,
-		FleetID:   req.FleetID,
+		FleetID:   fleetID,
 		FullName:  req.FullName,
 		IsActive:  true,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
+	}
+
+	// Insert user into database using Supabase PostgREST
+	userInsert := map[string]interface{}{
+		"id":         user.ID,
+		"email":      user.Email,
+		"role":       string(user.Role),
+		"fleet_id":   user.FleetID,
+		"full_name":  user.FullName,
+		"is_active":  user.IsActive,
+		"created_at": user.CreatedAt,
+		"updated_at": user.UpdatedAt,
+	}
+
+	_, _, err = s.supabaseClient.Client().From("users").Insert(userInsert, false, "", "", "").Execute()
+	if err != nil {
+		// ROLLBACK: Delete fleet and auth user
+		s.rollbackFleet(fleetID)
+		s.rollbackAuthUser(userUUID)
+		s.auditService.LogAuthenticationAttempt(user.ID, models.OutcomeFailure, fmt.Sprintf("Failed to insert user into database: %v", err))
+		return nil, fmt.Errorf("failed to insert user into database: %w", err)
+	}
+
+	// Now update the fleet with the owner_id (after user exists in database)
+	err = s.updateFleetOwner(fleetID, userID)
+	if err != nil {
+		// Log warning but don't fail - the fleet and user are already created
+		s.auditService.LogAuthenticationAttempt(userID, models.OutcomeFailure, fmt.Sprintf("Warning: Failed to set fleet owner: %v", err))
 	}
 
 	// Log successful registration
@@ -71,8 +126,74 @@ func (s *authService) RegisterFleetManager(req models.FleetManagerRequest) (*mod
 	return user, nil
 }
 
+// rollbackAuthUser deletes a user from Supabase Auth (used for rollback)
+func (s *authService) rollbackAuthUser(userID uuid.UUID) {
+	err := s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).AdminDeleteUser(types.AdminDeleteUserRequest{
+		UserID: userID,
+	})
+	if err != nil {
+		// Log the error but don't fail - this is best effort cleanup
+		fmt.Printf("Warning: Failed to rollback auth user %s: %v\n", userID, err)
+	}
+}
+
+// rollbackFleet deletes a fleet from the database (used for rollback)
+func (s *authService) rollbackFleet(fleetID int64) {
+	_, _, err := s.supabaseClient.Client().From("fleets").
+		Delete("", "").
+		Eq("id", fmt.Sprintf("%d", fleetID)).
+		Execute()
+	if err != nil {
+		// Log the error but don't fail - this is best effort cleanup
+		fmt.Printf("Warning: Failed to rollback fleet %d: %v\n", fleetID, err)
+	}
+}
+
+// updateFleetOwner updates the owner_id of a fleet
+func (s *authService) updateFleetOwner(fleetID int64, ownerID string) error {
+	updateData := map[string]interface{}{
+		"owner_id": ownerID,
+	}
+
+	_, _, err := s.supabaseClient.Client().From("fleets").
+		Update(updateData, "", "").
+		Eq("id", fmt.Sprintf("%d", fleetID)).
+		Execute()
+
+	return err
+}
+
+// createFleet creates a new fleet and returns its ID
+func (s *authService) createFleet(fleetName, ownerID string) (int64, error) {
+	// Generate a random fleet ID
+	fleetID, err := util.GenerateRandomID()
+	if err != nil {
+		return 0, fmt.Errorf("failed to generate fleet ID: %w", err)
+	}
+
+	// Insert fleet into database using Supabase PostgREST
+	fleetInsert := map[string]interface{}{
+		"id":         fleetID,
+		"name":       fleetName,
+		"created_at": time.Now(),
+	}
+
+	// Add owner_id if the column exists (will be added in migration)
+	// For now, we'll try to insert it and ignore if it fails
+	if ownerID != "" {
+		fleetInsert["owner_id"] = ownerID
+	}
+
+	_, _, err = s.supabaseClient.Client().From("fleets").Insert(fleetInsert, false, "", "", "").Execute()
+	if err != nil {
+		return 0, fmt.Errorf("failed to create fleet: %w", err)
+	}
+
+	return fleetID, nil
+}
+
 // RegisterDriver registers a new driver
-func (s *authService) RegisterDriver(username, password, fleetID string) (*models.User, error) {
+func (s *authService) RegisterDriver(username, password string, fleetID int64) (*models.User, error) {
 	// Validate password complexity
 	if err := s.validatePasswordComplexity(password); err != nil {
 		return nil, fmt.Errorf("password validation failed: %w", err)
@@ -108,6 +229,24 @@ func (s *authService) RegisterDriver(username, password, fleetID string) (*model
 		UpdatedAt: time.Now(),
 	}
 
+	// Insert user into database using Supabase PostgREST
+	userInsert := map[string]interface{}{
+		"id":         user.ID,
+		"username":   user.Username,
+		"email":      user.Email,
+		"role":       string(user.Role),
+		"fleet_id":   user.FleetID,
+		"is_active":  user.IsActive,
+		"created_at": user.CreatedAt,
+		"updated_at": user.UpdatedAt,
+	}
+
+	_, _, err = s.supabaseClient.Client().From("users").Insert(userInsert, false, "", "", "").Execute()
+	if err != nil {
+		s.auditService.LogAuthenticationAttempt(user.ID, models.OutcomeFailure, fmt.Sprintf("Failed to insert driver into database: %v", err))
+		return nil, fmt.Errorf("failed to insert driver into database: %w", err)
+	}
+
 	// Log successful registration
 	s.auditService.LogAuthenticationAttempt(user.ID, models.OutcomeSuccess, "Driver registered successfully")
 
@@ -141,7 +280,8 @@ func (s *authService) Login(credentials models.LoginRequest) (*models.AuthRespon
 
 	// Extract user metadata
 	role := models.UserRole(authResp.User.UserMetadata["role"].(string))
-	fleetID := authResp.User.UserMetadata["fleet_id"].(string)
+	fleetIDFloat := authResp.User.UserMetadata["fleet_id"].(float64)
+	fleetID := int64(fleetIDFloat)
 
 	// Create our user object
 	user := &models.User{
@@ -240,10 +380,11 @@ func (s *authService) RefreshToken(refreshToken string) (*models.AuthResponse, e
 		return nil, fmt.Errorf("invalid role in refresh token")
 	}
 
-	fleetID, ok := claims["fleet_id"].(string)
+	fleetIDFloat, ok := claims["fleet_id"].(float64)
 	if !ok {
 		return nil, fmt.Errorf("invalid fleet ID in refresh token")
 	}
+	fleetID := int64(fleetIDFloat)
 
 	// Generate new tokens
 	newAccessToken, err := s.generateAccessToken(userID, models.UserRole(role), fleetID)
@@ -290,7 +431,7 @@ func (s *authService) ResetPassword(email string) error {
 }
 
 // generateAccessToken creates a JWT access token with user claims
-func (s *authService) generateAccessToken(userID string, role models.UserRole, fleetID string) (string, error) {
+func (s *authService) generateAccessToken(userID string, role models.UserRole, fleetID int64) (string, error) {
 	claims := &models.TokenClaims{
 		UserID:  userID,
 		Role:    role,
@@ -310,7 +451,7 @@ func (s *authService) generateAccessToken(userID string, role models.UserRole, f
 }
 
 // generateRefreshToken creates a JWT refresh token
-func (s *authService) generateRefreshToken(userID string, role models.UserRole, fleetID string) (string, error) {
+func (s *authService) generateRefreshToken(userID string, role models.UserRole, fleetID int64) (string, error) {
 	claims := jwt.MapClaims{
 		"user_id":  userID,
 		"role":     string(role),

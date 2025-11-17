@@ -3,6 +3,10 @@ package main
 import (
 	"fleet-auth-service/internal/client"
 	"fleet-auth-service/internal/config"
+	"fleet-auth-service/internal/handler"
+	"fleet-auth-service/internal/middleware"
+	"fleet-auth-service/internal/models"
+	"fleet-auth-service/internal/service"
 	"fmt"
 	"log"
 	"net/http"
@@ -34,6 +38,18 @@ func main() {
 		log.Println("Supabase connection established successfully")
 	}
 
+	// Initialize services
+	auditService := service.NewAuditService(supabaseClient)
+	authService := service.NewAuthService(supabaseClient, cfg, auditService)
+	userManagementService := service.NewUserManagementService(supabaseClient, cfg, auditService)
+
+	// Initialize handlers
+	authHandler := handler.NewAuthHandler(authService)
+	userManagementHandler := handler.NewUserManagementHandler(userManagementService)
+
+	// Initialize middleware
+	authMiddleware := middleware.NewAuthMiddleware(authService, auditService)
+
 	// Initialize router
 	router := mux.NewRouter()
 
@@ -50,6 +66,23 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"status":"running","version":"1.0.0","service":"fleet-auth-service"}`))
 	}).Methods("GET")
+
+	// Authentication routes (public)
+	authRoutes := router.PathPrefix("/api/v1/auth").Subrouter()
+	authRoutes.HandleFunc("/register/fleet-manager", authHandler.RegisterFleetManager).Methods("POST")
+	authRoutes.HandleFunc("/login", authHandler.Login).Methods("POST")
+	authRoutes.HandleFunc("/refresh", authHandler.RefreshToken).Methods("POST")
+	authRoutes.HandleFunc("/reset-password", authHandler.ResetPassword).Methods("POST")
+
+	// User management routes (protected - require fleet manager role)
+	userRoutes := router.PathPrefix("/api/v1/users").Subrouter()
+	userRoutes.Use(func(next http.Handler) http.Handler {
+		return authMiddleware.ValidateJWT(authMiddleware.RequireRole(models.RoleFleetManager)(next))
+	})
+	userRoutes.HandleFunc("/drivers", userManagementHandler.CreateDriverAccount).Methods("POST")
+	userRoutes.HandleFunc("/drivers", userManagementHandler.ListFleetDrivers).Methods("GET")
+	userRoutes.HandleFunc("/drivers/deactivate", userManagementHandler.DeactivateDriver).Methods("POST")
+	userRoutes.HandleFunc("/drivers/reset-password", userManagementHandler.ResetDriverPassword).Methods("POST")
 
 	// Create HTTP server
 	server := &http.Server{

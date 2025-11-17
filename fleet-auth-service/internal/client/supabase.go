@@ -21,12 +21,36 @@ func NewSupabaseClient(cfg *config.Config) (*SupabaseClient, error) {
 		return nil, fmt.Errorf("supabase configuration is incomplete")
 	}
 
-	client, err := supabase.NewClient(cfg.SupabaseURL, cfg.SupabaseServiceKey, &supabase.ClientOptions{})
+	// Extract project reference from URL if full URL is provided
+	projectRef := cfg.SupabaseURL
+	if len(projectRef) > 8 && projectRef[:8] == "https://" {
+		// Extract project reference from full URL
+		// Format: https://PROJECT_REF.supabase.co
+		projectRef = projectRef[8:] // Remove https://
+		if idx := len(projectRef); idx > 0 {
+			// Find the first dot
+			for i, c := range projectRef {
+				if c == '.' {
+					projectRef = projectRef[:i]
+					break
+				}
+			}
+		}
+	}
+
+	// Create supabase client with full URL
+	fullURL := cfg.SupabaseURL
+	if len(fullURL) < 8 || fullURL[:8] != "https://" {
+		fullURL = fmt.Sprintf("https://%s.supabase.co", fullURL)
+	}
+
+	client, err := supabase.NewClient(fullURL, cfg.SupabaseServiceKey, &supabase.ClientOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create supabase client: %w", err)
 	}
 
-	authClient := auth.New(cfg.SupabaseURL, cfg.SupabaseServiceKey)
+	// Auth client expects just the project reference
+	authClient := auth.New(projectRef, cfg.SupabaseServiceKey)
 
 	return &SupabaseClient{
 		client:     client,
