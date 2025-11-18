@@ -70,15 +70,16 @@ func main() {
 	// Authentication routes (public)
 	authRoutes := router.PathPrefix("/api/v1/auth").Subrouter()
 	authRoutes.HandleFunc("/register/fleet-manager", authHandler.RegisterFleetManager).Methods("POST")
+	authRoutes.HandleFunc("/register/driver", authHandler.RegisterDriver).Methods("POST")
 	authRoutes.HandleFunc("/login", authHandler.Login).Methods("POST")
 	authRoutes.HandleFunc("/refresh", authHandler.RefreshToken).Methods("POST")
 	authRoutes.HandleFunc("/reset-password", authHandler.ResetPassword).Methods("POST")
 
 	// User management routes (protected - require fleet manager role)
 	userRoutes := router.PathPrefix("/api/v1/users").Subrouter()
-	userRoutes.Use(func(next http.Handler) http.Handler {
-		return authMiddleware.ValidateJWT(authMiddleware.RequireRole(models.RoleFleetManager)(next))
-	})
+	// Apply middleware in correct order: first validate JWT, then check role
+	userRoutes.Use(authMiddleware.ValidateJWT)
+	userRoutes.Use(authMiddleware.RequireRole(models.RoleFleetManager))
 	userRoutes.HandleFunc("/drivers", userManagementHandler.CreateDriverAccount).Methods("POST")
 	userRoutes.HandleFunc("/drivers", userManagementHandler.ListFleetDrivers).Methods("GET")
 	userRoutes.HandleFunc("/drivers/deactivate", userManagementHandler.DeactivateDriver).Methods("POST")

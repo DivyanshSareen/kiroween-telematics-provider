@@ -2,6 +2,7 @@ package service
 
 import (
 	"crypto/rand"
+	"encoding/json"
 	"fleet-auth-service/internal/client"
 	"fleet-auth-service/internal/config"
 	"fleet-auth-service/internal/models"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/supabase-community/auth-go/types"
 )
 
@@ -87,8 +89,31 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 		UpdatedAt:   time.Now(),
 	}
 
+	// Insert user into database using Supabase PostgREST
+	userInsert := map[string]interface{}{
+		"id":           user.ID,
+		"username":     user.Username,
+		"email":        user.Email,
+		"role":         string(user.Role),
+		"fleet_id":     user.FleetID,
+		"full_name":    user.FullName,
+		"phone_number": user.PhoneNumber,
+		"vehicle_id":   user.VehicleID,
+		"is_active":    user.IsActive,
+		"created_at":   user.CreatedAt,
+		"updated_at":   user.UpdatedAt,
+	}
+
+	_, _, err = s.supabaseClient.Client().From("users").Insert(userInsert, false, "", "", "").Execute()
+	if err != nil {
+		// ROLLBACK: Delete the auth user since database insert failed
+		s.rollbackAuthUser(authResp.User.ID)
+		s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Failed to insert driver into database: %v", err))
+		return nil, "", fmt.Errorf("failed to insert driver into database: %w", err)
+	}
+
 	// Log successful driver creation
-	s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Driver account created successfully for %s in fleet %s", driverDetails.Username, fleetManagerUser.FleetID))
+	s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Driver account created successfully for %s in fleet %d", driverDetails.Username, fleetManagerUser.FleetID))
 
 	return user, tempPassword, nil
 }
@@ -219,30 +244,42 @@ func (s *userManagementService) ResetDriverPassword(fleetManagerID, driverID str
 
 // Helper methods
 
+// rollbackAuthUser deletes a user from Supabase Auth (used for rollback)
+func (s *userManagementService) rollbackAuthUser(userID uuid.UUID) {
+	err := s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).AdminDeleteUser(types.AdminDeleteUserRequest{
+		UserID: userID,
+	})
+	if err != nil {
+		// Log the error but don't fail - this is best effort cleanup
+		fmt.Printf("Warning: Failed to rollback auth user %s: %v\n", userID, err)
+	}
+}
+
 // getFleetManagerByID retrieves a fleet manager by ID from Supabase
 func (s *userManagementService) getFleetManagerByID(fleetManagerID string) (*models.User, error) {
-	// Get user from Supabase
-	// Note: This is a simplified implementation. In a real scenario, you would
-	// likely store user data in your own database for better querying.
-	// For now, we'll create a mock implementation that assumes the user exists
-	// and has the correct role and fleet assignment.
+	// Query the users table for the fleet manager
+	data, _, err := s.supabaseClient.Client().From("users").
+		Select("id, email, username, role, fleet_id, full_name, phone_number, vehicle_id, is_active", "", false).
+		Eq("id", fleetManagerID).
+		Single().
+		Execute()
 
-	// TODO: Implement proper user retrieval from database or Supabase admin API
-	// This would typically involve:
-	// 1. Query your database for the user by ID
-	// 2. Verify the user exists and has the fleet_manager role
-	// 3. Return the user data
-
-	// For now, return a mock user to allow the service to function
-	// In a real implementation, this would be replaced with actual database queries
-	user := &models.User{
-		ID:       fleetManagerID,
-		Role:     models.RoleFleetManager,
-		FleetID:  1, // This would come from the database
-		IsActive: true,
+	if err != nil {
+		return nil, fmt.Errorf("failed to retrieve fleet manager: %w", err)
 	}
 
-	return user, nil
+	// Parse the response (Single() returns an object, not an array)
+	var user models.User
+	if err := json.Unmarshal(data, &user); err != nil {
+		return nil, fmt.Errorf("failed to parse fleet manager data: %w", err)
+	}
+
+	// Verify the user is a fleet manager
+	if user.Role != models.RoleFleetManager {
+		return nil, fmt.Errorf("user is not a fleet manager")
+	}
+
+	return &user, nil
 }
 
 // getDriverByID retrieves a driver by ID from Supabase

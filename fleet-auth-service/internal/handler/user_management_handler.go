@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"fleet-auth-service/internal/middleware"
 	"fleet-auth-service/internal/models"
 	"fleet-auth-service/internal/service"
 	"net/http"
@@ -32,7 +33,7 @@ func (h *UserManagementHandler) CreateDriverAccount(w http.ResponseWriter, r *ht
 	}
 
 	// Extract fleet manager ID from request context (set by auth middleware)
-	userContext, ok := r.Context().Value("user").(*models.UserContext)
+	userContext, ok := r.Context().Value(middleware.UserContextKey).(*models.UserContext)
 	if !ok {
 		h.writeErrorResponse(w, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", "")
 		return
@@ -98,7 +99,7 @@ func (h *UserManagementHandler) ListFleetDrivers(w http.ResponseWriter, r *http.
 	}
 
 	// Extract fleet manager ID from request context (set by auth middleware)
-	userContext, ok := r.Context().Value("user").(*models.UserContext)
+	userContext, ok := r.Context().Value(middleware.UserContextKey).(*models.UserContext)
 	if !ok {
 		h.writeErrorResponse(w, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", "")
 		return
@@ -153,7 +154,7 @@ func (h *UserManagementHandler) DeactivateDriver(w http.ResponseWriter, r *http.
 	}
 
 	// Extract fleet manager ID from request context (set by auth middleware)
-	userContext, ok := r.Context().Value("user").(*models.UserContext)
+	userContext, ok := r.Context().Value(middleware.UserContextKey).(*models.UserContext)
 	if !ok {
 		h.writeErrorResponse(w, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", "")
 		return
@@ -215,7 +216,7 @@ func (h *UserManagementHandler) ResetDriverPassword(w http.ResponseWriter, r *ht
 	}
 
 	// Extract fleet manager ID from request context (set by auth middleware)
-	userContext, ok := r.Context().Value("user").(*models.UserContext)
+	userContext, ok := r.Context().Value(middleware.UserContextKey).(*models.UserContext)
 	if !ok {
 		h.writeErrorResponse(w, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", "")
 		return

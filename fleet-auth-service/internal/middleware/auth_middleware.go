@@ -74,13 +74,16 @@ func (m *authMiddleware) RequireRole(role models.UserRole) func(http.Handler) ht
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ipAddress := m.extractIPAddress(r)
 
+			fmt.Printf("DEBUG RequireRole: Checking for user context in request\n")
 			// Extract user context from request
 			userContext, err := m.ExtractUserContext(r)
 			if err != nil {
+				fmt.Printf("DEBUG RequireRole: Failed to extract user context: %v\n", err)
 				m.auditService.LogAuthorizationFailureWithIP("", r.URL.Path, "Role validation failed: no user context", ipAddress)
 				m.writeErrorResponse(w, http.StatusUnauthorized, "NO_USER_CONTEXT", "Authentication required", "User context not found in request")
 				return
 			}
+			fmt.Printf("DEBUG RequireRole: Found user context: %+v\n", userContext)
 
 			// Validate that the required role is valid
 			if !role.IsValid() {
@@ -91,11 +94,13 @@ func (m *authMiddleware) RequireRole(role models.UserRole) func(http.Handler) ht
 
 			// Check if user has required role
 			if userContext.Role != role {
+				fmt.Printf("DEBUG RequireRole: Role mismatch - required: %s, got: %s\n", role, userContext.Role)
 				m.auditService.LogAuthorizationFailureWithIP(userContext.UserID, r.URL.Path, fmt.Sprintf("Role validation failed: required %s, got %s", role, userContext.Role), ipAddress)
 				m.writeErrorResponse(w, http.StatusForbidden, "INSUFFICIENT_PERMISSIONS", "Insufficient permissions", fmt.Sprintf("Required role: %s", role))
 				return
 			}
 
+			fmt.Printf("DEBUG RequireRole: Role check passed, calling next handler\n")
 			// Continue to next handler
 			next.ServeHTTP(w, r)
 		})

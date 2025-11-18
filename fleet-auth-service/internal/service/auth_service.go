@@ -243,6 +243,8 @@ func (s *authService) RegisterDriver(username, password string, fleetID int64) (
 
 	_, _, err = s.supabaseClient.Client().From("users").Insert(userInsert, false, "", "", "").Execute()
 	if err != nil {
+		// ROLLBACK: Delete the auth user since database insert failed
+		s.rollbackAuthUser(authResp.User.ID)
 		s.auditService.LogAuthenticationAttempt(user.ID, models.OutcomeFailure, fmt.Sprintf("Failed to insert driver into database: %v", err))
 		return nil, fmt.Errorf("failed to insert driver into database: %w", err)
 	}
@@ -303,33 +305,22 @@ func (s *authService) Login(credentials models.LoginRequest) (*models.AuthRespon
 		}
 	}
 
-	// Generate our own JWT tokens with custom claims
-	accessToken, err := s.generateAccessToken(userID, role, fleetID)
-	if err != nil {
-		s.auditService.LogAuthenticationAttempt(userID, models.OutcomeFailure, fmt.Sprintf("Token generation failed: %v", err))
-		return nil, fmt.Errorf("failed to generate access token: %w", err)
-	}
-
-	refreshToken, err := s.generateRefreshToken(userID, role, fleetID)
-	if err != nil {
-		s.auditService.LogAuthenticationAttempt(userID, models.OutcomeFailure, fmt.Sprintf("Refresh token generation failed: %v", err))
-		return nil, fmt.Errorf("failed to generate refresh token: %w", err)
-	}
-
 	// Log successful login
 	s.auditService.LogAuthenticationAttempt(userID, models.OutcomeSuccess, "User logged in successfully")
 
+	// Return Supabase tokens directly from the Session
 	return &models.AuthResponse{
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		ExpiresIn:    int(s.config.AccessTokenExpiry.Seconds()),
+		AccessToken:  authResp.Session.AccessToken,
+		RefreshToken: authResp.Session.RefreshToken,
+		ExpiresIn:    authResp.Session.ExpiresIn,
 		User:         *user,
 	}, nil
 }
 
-// ValidateToken validates a JWT token and returns claims
+// ValidateToken validates a Supabase JWT token and returns claims
 func (s *authService) ValidateToken(tokenString string) (*models.TokenClaims, error) {
-	token, err := jwt.ParseWithClaims(tokenString, &models.TokenClaims{}, func(token *jwt.Token) (interface{}, error) {
+	// Parse the Supabase JWT token
+	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 		// Validate signing method
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -338,77 +329,101 @@ func (s *authService) ValidateToken(tokenString string) (*models.TokenClaims, er
 	})
 
 	if err != nil {
+		fmt.Printf("DEBUG: Failed to parse token: %v\n", err)
 		return nil, fmt.Errorf("failed to parse token: %w", err)
 	}
 
-	if claims, ok := token.Claims.(*models.TokenClaims); ok && token.Valid {
-		return claims, nil
+	if !token.Valid {
+		fmt.Printf("DEBUG: Token is not valid\n")
+		return nil, fmt.Errorf("invalid token")
 	}
 
-	return nil, fmt.Errorf("invalid token")
+	// Extract claims from Supabase JWT
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		fmt.Printf("DEBUG: Invalid token claims type\n")
+		return nil, fmt.Errorf("invalid token claims")
+	}
+
+	// Extract user_id (Supabase uses 'sub' claim)
+	userID, ok := claims["sub"].(string)
+	if !ok {
+		fmt.Printf("DEBUG: Missing user ID in token, claims: %+v\n", claims)
+		return nil, fmt.Errorf("missing user ID in token")
+	}
+
+	// Extract user metadata from Supabase token
+	userMetadata, ok := claims["user_metadata"].(map[string]interface{})
+	if !ok {
+		fmt.Printf("DEBUG: Missing user metadata in token, claims: %+v\n", claims)
+		return nil, fmt.Errorf("missing user metadata in token")
+	}
+
+	// Extract role
+	roleStr, ok := userMetadata["role"].(string)
+	if !ok {
+		fmt.Printf("DEBUG: Missing role in user_metadata: %+v\n", userMetadata)
+		return nil, fmt.Errorf("missing role in token")
+	}
+
+	// Extract fleet_id
+	fleetIDFloat, ok := userMetadata["fleet_id"].(float64)
+	if !ok {
+		fmt.Printf("DEBUG: Missing fleet_id in user_metadata: %+v\n", userMetadata)
+		return nil, fmt.Errorf("missing fleet_id in token")
+	}
+
+	fmt.Printf("DEBUG: Token validated successfully - UserID: %s, Role: %s, FleetID: %d\n", userID, roleStr, int64(fleetIDFloat))
+
+	// Create our TokenClaims structure
+	tokenClaims := &models.TokenClaims{
+		UserID:  userID,
+		Role:    models.UserRole(roleStr),
+		FleetID: int64(fleetIDFloat),
+	}
+
+	return tokenClaims, nil
 }
 
-// RefreshToken generates new tokens using a refresh token
+// RefreshToken generates new tokens using a Supabase refresh token
 func (s *authService) RefreshToken(refreshToken string) (*models.AuthResponse, error) {
-	// Parse refresh token to get user ID
-	token, err := jwt.Parse(refreshToken, func(token *jwt.Token) (interface{}, error) {
-		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-		}
-		return []byte(s.config.JWTSecret), nil
-	})
-
+	// Use Supabase's refresh token endpoint
+	authResp, err := s.supabaseClient.Auth().RefreshToken(refreshToken)
 	if err != nil {
-		return nil, fmt.Errorf("invalid refresh token: %w", err)
+		return nil, fmt.Errorf("failed to refresh token: %w", err)
 	}
 
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok || !token.Valid {
-		return nil, fmt.Errorf("invalid refresh token claims")
-	}
+	userID := authResp.User.ID.String()
 
-	userID, ok := claims["user_id"].(string)
-	if !ok {
-		return nil, fmt.Errorf("invalid user ID in refresh token")
-	}
-
-	// Get user information from Supabase
-	// Note: In a real implementation, you might want to store user info in your database
-	// For now, we'll need to get it from Supabase or store it in the refresh token
-	role, ok := claims["role"].(string)
-	if !ok {
-		return nil, fmt.Errorf("invalid role in refresh token")
-	}
-
-	fleetIDFloat, ok := claims["fleet_id"].(float64)
-	if !ok {
-		return nil, fmt.Errorf("invalid fleet ID in refresh token")
-	}
+	// Extract user metadata
+	role := models.UserRole(authResp.User.UserMetadata["role"].(string))
+	fleetIDFloat := authResp.User.UserMetadata["fleet_id"].(float64)
 	fleetID := int64(fleetIDFloat)
-
-	// Generate new tokens
-	newAccessToken, err := s.generateAccessToken(userID, models.UserRole(role), fleetID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate new access token: %w", err)
-	}
-
-	newRefreshToken, err := s.generateRefreshToken(userID, models.UserRole(role), fleetID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate new refresh token: %w", err)
-	}
 
 	// Create user object for response
 	user := &models.User{
 		ID:       userID,
-		Role:     models.UserRole(role),
+		Role:     role,
 		FleetID:  fleetID,
 		IsActive: true,
 	}
 
+	if role == models.RoleFleetManager {
+		user.Email = authResp.User.Email
+		if fullName, ok := authResp.User.UserMetadata["full_name"].(string); ok {
+			user.FullName = fullName
+		}
+	} else {
+		user.Email = authResp.User.Email
+		if username, ok := authResp.User.UserMetadata["username"].(string); ok {
+			user.Username = username
+		}
+	}
+
 	return &models.AuthResponse{
-		AccessToken:  newAccessToken,
-		RefreshToken: newRefreshToken,
-		ExpiresIn:    int(s.config.AccessTokenExpiry.Seconds()),
+		AccessToken:  authResp.Session.AccessToken,
+		RefreshToken: authResp.Session.RefreshToken,
+		ExpiresIn:    authResp.Session.ExpiresIn,
 		User:         *user,
 	}, nil
 }
