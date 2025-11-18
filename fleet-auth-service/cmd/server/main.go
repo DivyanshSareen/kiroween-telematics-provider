@@ -40,8 +40,9 @@ func main() {
 
 	// Initialize services
 	auditService := service.NewAuditService(supabaseClient)
-	authService := service.NewAuthService(supabaseClient, cfg, auditService)
-	userManagementService := service.NewUserManagementService(supabaseClient, cfg, auditService)
+	vehicleService := service.NewVehicleService(supabaseClient, auditService)
+	authService := service.NewAuthService(supabaseClient, cfg, auditService, vehicleService)
+	userManagementService := service.NewUserManagementService(supabaseClient, cfg, auditService, vehicleService)
 
 	// Initialize handlers
 	authHandler := handler.NewAuthHandler(authService)

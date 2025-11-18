@@ -58,7 +58,7 @@ func (h *UserManagementHandler) CreateDriverAccount(w http.ResponseWriter, r *ht
 	}
 
 	// Create driver account
-	user, tempPassword, err := h.userManagementService.CreateDriverAccount(userContext.UserID, req)
+	user, vehicle, tempPassword, err := h.userManagementService.CreateDriverAccount(userContext.UserID, req)
 	if err != nil {
 		if strings.Contains(err.Error(), "only fleet managers") {
 			h.writeErrorResponse(w, http.StatusForbidden, "INSUFFICIENT_PERMISSIONS", "Only fleet managers can create driver accounts", "")
@@ -72,7 +72,7 @@ func (h *UserManagementHandler) CreateDriverAccount(w http.ResponseWriter, r *ht
 		return
 	}
 
-	// Return success response with temporary password
+	// Return success response with temporary password and vehicle details
 	response := map[string]interface{}{
 		"message": "Driver account created successfully",
 		"driver": map[string]interface{}{
@@ -83,6 +83,14 @@ func (h *UserManagementHandler) CreateDriverAccount(w http.ResponseWriter, r *ht
 			"vehicle_id":   user.VehicleID,
 			"fleet_id":     user.FleetID,
 			"role":         user.Role,
+		},
+		"vehicle": map[string]interface{}{
+			"id":    vehicle.ID,
+			"name":  vehicle.Name,
+			"make":  vehicle.Make,
+			"model": vehicle.Model,
+			"year":  vehicle.Year,
+			"vin":   vehicle.VIN,
 		},
 		"temporary_password": tempPassword,
 		"instructions":       "Please provide this temporary password to the driver. They should change it upon first login.",

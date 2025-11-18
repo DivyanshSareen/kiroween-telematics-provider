@@ -98,7 +98,7 @@ func (h *AuthHandler) RegisterDriver(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Register driver
-	user, err := h.authService.RegisterDriver(req.Username, req.Password, req.FleetID)
+	registrationResp, err := h.authService.RegisterDriver(req.Username, req.Password, req.FleetID)
 	if err != nil {
 		if strings.Contains(err.Error(), "password validation failed") {
 			h.writeErrorResponse(w, http.StatusBadRequest, "WEAK_PASSWORD", "Password does not meet complexity requirements", err.Error())
@@ -108,18 +108,31 @@ func (h *AuthHandler) RegisterDriver(w http.ResponseWriter, r *http.Request) {
 			h.writeErrorResponse(w, http.StatusConflict, "USER_EXISTS", "User already exists", "")
 			return
 		}
+		if strings.Contains(err.Error(), "vehicle") {
+			h.writeErrorResponse(w, http.StatusInternalServerError, "VEHICLE_CREATION_FAILED", "Failed to create vehicle for driver", err.Error())
+			return
+		}
 		h.writeErrorResponse(w, http.StatusInternalServerError, "REGISTRATION_FAILED", "Registration failed", err.Error())
 		return
 	}
 
-	// Return success response
+	// Build response with vehicle details
 	response := map[string]interface{}{
 		"message": "Driver registered successfully",
 		"user": map[string]interface{}{
-			"id":       user.ID,
-			"username": user.Username,
-			"role":     user.Role,
-			"fleet_id": user.FleetID,
+			"id":         registrationResp.User.ID,
+			"username":   registrationResp.User.Username,
+			"role":       registrationResp.User.Role,
+			"fleet_id":   registrationResp.User.FleetID,
+			"vehicle_id": registrationResp.User.VehicleID,
+		},
+		"vehicle": map[string]interface{}{
+			"id":    registrationResp.Vehicle.ID,
+			"name":  registrationResp.Vehicle.Name,
+			"make":  registrationResp.Vehicle.Make,
+			"model": registrationResp.Vehicle.Model,
+			"year":  registrationResp.Vehicle.Year,
+			"vin":   registrationResp.Vehicle.VIN,
 		},
 	}
 

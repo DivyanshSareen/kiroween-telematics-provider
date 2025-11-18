@@ -49,3 +49,9 @@ type UserContext struct {
 	Role    UserRole `json:"role"`
 	FleetID int64    `json:"fleet_id"`
 }
+
+// DriverRegistrationResponse represents the response after successful driver registration
+type DriverRegistrationResponse struct {
+	User    *User    `json:"user"`
+	Vehicle *Vehicle `json:"vehicle"`
+}

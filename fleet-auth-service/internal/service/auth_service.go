@@ -19,14 +19,16 @@ type authService struct {
 	supabaseClient *client.SupabaseClient
 	config         *config.Config
 	auditService   AuditService
+	vehicleService VehicleService
 }
 
 // NewAuthService creates a new authentication service
-func NewAuthService(supabaseClient *client.SupabaseClient, config *config.Config, auditService AuditService) AuthService {
+func NewAuthService(supabaseClient *client.SupabaseClient, config *config.Config, auditService AuditService, vehicleService VehicleService) AuthService {
 	return &authService{
 		supabaseClient: supabaseClient,
 		config:         config,
 		auditService:   auditService,
+		vehicleService: vehicleService,
 	}
 }
 
@@ -135,6 +137,45 @@ func (s *authService) rollbackAuthUser(userID uuid.UUID) {
 	}
 }
 
+// rollbackDatabaseUser deletes a user from the users table (used for rollback)
+func (s *authService) rollbackDatabaseUser(userID string) {
+	_, _, err := s.supabaseClient.Client().From("users").
+		Delete("", "").
+		Eq("id", userID).
+		Execute()
+	if err != nil {
+		// Log the error but don't fail - this is best effort cleanup
+		fmt.Printf("Warning: Failed to rollback database user %s: %v\n", userID, err)
+	}
+}
+
+// rollbackVehicle deletes a vehicle from the database (used for rollback)
+func (s *authService) rollbackVehicle(vehicleID int64) {
+	err := s.vehicleService.DeleteVehicle(vehicleID)
+	if err != nil {
+		// Log the error but don't fail - this is best effort cleanup
+		fmt.Printf("Warning: Failed to rollback vehicle %d: %v\n", vehicleID, err)
+	}
+}
+
+// assignVehicleToUser updates a user record with a vehicle_id
+func (s *authService) assignVehicleToUser(userID string, vehicleID int64) error {
+	updateData := map[string]interface{}{
+		"vehicle_id": vehicleID,
+	}
+
+	_, _, err := s.supabaseClient.Client().From("users").
+		Update(updateData, "", "").
+		Eq("id", userID).
+		Execute()
+
+	if err != nil {
+		return fmt.Errorf("failed to update user with vehicle_id: %w", err)
+	}
+
+	return nil
+}
+
 // rollbackFleet deletes a fleet from the database (used for rollback)
 func (s *authService) rollbackFleet(fleetID int64) {
 	_, _, err := s.supabaseClient.Client().From("fleets").
@@ -191,7 +232,7 @@ func (s *authService) createFleet(fleetName, ownerID string) (int64, error) {
 }
 
 // RegisterDriver registers a new driver
-func (s *authService) RegisterDriver(username, password string, fleetID int64) (*models.User, error) {
+func (s *authService) RegisterDriver(username, password string, fleetID int64) (*models.DriverRegistrationResponse, error) {
 	// Validate password complexity
 	if err := s.validatePasswordComplexity(password); err != nil {
 		return nil, fmt.Errorf("password validation failed: %w", err)
@@ -247,10 +288,37 @@ func (s *authService) RegisterDriver(username, password string, fleetID int64) (
 		return nil, fmt.Errorf("failed to insert driver into database: %w", err)
 	}
 
+	// Create dummy vehicle for the driver
+	vehicle, err := s.vehicleService.CreateDummyVehicle(user.ID, fleetID, username)
+	if err != nil {
+		// ROLLBACK: Delete database user and auth user
+		s.rollbackDatabaseUser(user.ID)
+		s.rollbackAuthUser(authResp.User.ID)
+		s.auditService.LogAuthenticationAttempt(user.ID, models.OutcomeFailure, fmt.Sprintf("Failed to create vehicle: %v", err))
+		return nil, fmt.Errorf("failed to create vehicle: %w", err)
+	}
+
+	// Update user record with vehicle_id
+	err = s.assignVehicleToUser(user.ID, vehicle.ID)
+	if err != nil {
+		// ROLLBACK: Delete vehicle, database user, and auth user
+		s.rollbackVehicle(vehicle.ID)
+		s.rollbackDatabaseUser(user.ID)
+		s.rollbackAuthUser(authResp.User.ID)
+		s.auditService.LogAuthenticationAttempt(user.ID, models.OutcomeFailure, fmt.Sprintf("Failed to assign vehicle: %v", err))
+		return nil, fmt.Errorf("failed to assign vehicle: %w", err)
+	}
+
+	// Set vehicle_id in user object for response
+	user.VehicleID = &vehicle.ID
+
 	// Log successful registration
 	s.auditService.LogAuthenticationAttempt(user.ID, models.OutcomeSuccess, "Driver registered successfully")
 
-	return user, nil
+	return &models.DriverRegistrationResponse{
+		User:    user,
+		Vehicle: vehicle,
+	}, nil
 }
 
 // Login authenticates a user and returns tokens

@@ -9,7 +9,7 @@ import (
 // AuthService defines the interface for authentication operations
 type AuthService interface {
 	RegisterFleetManager(req models.FleetManagerRequest) (*models.User, error)
-	RegisterDriver(username, password string, fleetID int64) (*models.User, error)
+	RegisterDriver(username, password string, fleetID int64) (*models.DriverRegistrationResponse, error)
 	Login(credentials models.LoginRequest) (*models.AuthResponse, error)
 	ValidateToken(token string) (*models.TokenClaims, error)
 	RefreshToken(refreshToken string) (*models.AuthResponse, error)
@@ -17,7 +17,13 @@ type AuthService interface {
 
 // UserManagementService defines the interface for user management operations
 type UserManagementService interface {
-	CreateDriverAccount(fleetManagerID string, driverDetails models.DriverRequest) (*models.User, string, error)
+	CreateDriverAccount(fleetManagerID string, driverDetails models.DriverRequest) (*models.User, *models.Vehicle, string, error)
+}
+
+// VehicleService defines the interface for vehicle operations
+type VehicleService interface {
+	CreateDummyVehicle(userID string, fleetID int64, driverUsername string) (*models.Vehicle, error)
+	DeleteVehicle(vehicleID int64) error
 }
 
 // AuditService defines the interface for audit logging operations

@@ -19,37 +19,39 @@ type userManagementService struct {
 	supabaseClient *client.SupabaseClient
 	config         *config.Config
 	auditService   AuditService
+	vehicleService VehicleService
 }
 
 // NewUserManagementService creates a new user management service
-func NewUserManagementService(supabaseClient *client.SupabaseClient, config *config.Config, auditService AuditService) UserManagementService {
+func NewUserManagementService(supabaseClient *client.SupabaseClient, config *config.Config, auditService AuditService, vehicleService VehicleService) UserManagementService {
 	return &userManagementService{
 		supabaseClient: supabaseClient,
 		config:         config,
 		auditService:   auditService,
+		vehicleService: vehicleService,
 	}
 }
 
 // CreateDriverAccount creates a new driver account with fleet association
-func (s *userManagementService) CreateDriverAccount(fleetManagerID string, driverDetails models.DriverRequest) (*models.User, string, error) {
+func (s *userManagementService) CreateDriverAccount(fleetManagerID string, driverDetails models.DriverRequest) (*models.User, *models.Vehicle, string, error) {
 	// First, verify that the fleet manager exists and get their fleet ID
 	fleetManagerUser, err := s.getFleetManagerByID(fleetManagerID)
 	if err != nil {
 		s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Failed to verify fleet manager: %v", err))
-		return nil, "", fmt.Errorf("failed to verify fleet manager: %w", err)
+		return nil, nil, "", fmt.Errorf("failed to verify fleet manager: %w", err)
 	}
 
 	// Ensure the requester is actually a fleet manager
 	if fleetManagerUser.Role != models.RoleFleetManager {
 		s.auditService.LogAuthorizationFailure(fleetManagerID, "driver_account", models.ActionCreateDriver)
-		return nil, "", fmt.Errorf("only fleet managers can create driver accounts")
+		return nil, nil, "", fmt.Errorf("only fleet managers can create driver accounts")
 	}
 
 	// Generate a temporary password for the driver
 	tempPassword, err := s.generateRandomPassword(12)
 	if err != nil {
 		s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Failed to generate temporary password: %v", err))
-		return nil, "", fmt.Errorf("failed to generate temporary password: %w", err)
+		return nil, nil, "", fmt.Errorf("failed to generate temporary password: %w", err)
 	}
 
 	// Generate a unique email for the driver (since Supabase requires email)
@@ -71,7 +73,7 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 	})
 	if err != nil {
 		s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Failed to create driver in Supabase: %v", err))
-		return nil, "", fmt.Errorf("failed to create driver in Supabase: %w", err)
+		return nil, nil, "", fmt.Errorf("failed to create driver in Supabase: %w", err)
 	}
 
 	// Create user record
@@ -109,13 +111,37 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 		// ROLLBACK: Delete the auth user since database insert failed
 		s.rollbackAuthUser(authResp.User.ID)
 		s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Failed to insert driver into database: %v", err))
-		return nil, "", fmt.Errorf("failed to insert driver into database: %w", err)
+		return nil, nil, "", fmt.Errorf("failed to insert driver into database: %w", err)
 	}
+
+	// Create dummy vehicle for the driver
+	vehicle, err := s.vehicleService.CreateDummyVehicle(fleetManagerID, fleetManagerUser.FleetID, driverDetails.Username)
+	if err != nil {
+		// ROLLBACK: Delete database user and auth user
+		s.rollbackDatabaseUser(user.ID)
+		s.rollbackAuthUser(authResp.User.ID)
+		s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Failed to create vehicle: %v", err))
+		return nil, nil, "", fmt.Errorf("failed to create vehicle: %w", err)
+	}
+
+	// Update user record with vehicle_id
+	err = s.assignVehicleToUser(user.ID, vehicle.ID)
+	if err != nil {
+		// ROLLBACK: Delete vehicle, database user, and auth user
+		s.rollbackVehicle(vehicle.ID)
+		s.rollbackDatabaseUser(user.ID)
+		s.rollbackAuthUser(authResp.User.ID)
+		s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Failed to assign vehicle: %v", err))
+		return nil, nil, "", fmt.Errorf("failed to assign vehicle: %w", err)
+	}
+
+	// Set vehicle_id in user object for response
+	user.VehicleID = &vehicle.ID
 
 	// Log successful driver creation
 	s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Driver account created successfully for %s in fleet %d", driverDetails.Username, fleetManagerUser.FleetID))
 
-	return user, tempPassword, nil
+	return user, vehicle, tempPassword, nil
 }
 
 // Helper methods
@@ -129,6 +155,45 @@ func (s *userManagementService) rollbackAuthUser(userID uuid.UUID) {
 		// Log the error but don't fail - this is best effort cleanup
 		fmt.Printf("Warning: Failed to rollback auth user %s: %v\n", userID, err)
 	}
+}
+
+// rollbackDatabaseUser deletes a user from the users table (used for rollback)
+func (s *userManagementService) rollbackDatabaseUser(userID string) {
+	_, _, err := s.supabaseClient.Client().From("users").
+		Delete("", "").
+		Eq("id", userID).
+		Execute()
+	if err != nil {
+		// Log the error but don't fail - this is best effort cleanup
+		fmt.Printf("Warning: Failed to rollback database user %s: %v\n", userID, err)
+	}
+}
+
+// rollbackVehicle deletes a vehicle from the database (used for rollback)
+func (s *userManagementService) rollbackVehicle(vehicleID int64) {
+	err := s.vehicleService.DeleteVehicle(vehicleID)
+	if err != nil {
+		// Log the error but don't fail - this is best effort cleanup
+		fmt.Printf("Warning: Failed to rollback vehicle %d: %v\n", vehicleID, err)
+	}
+}
+
+// assignVehicleToUser updates a user record with a vehicle_id
+func (s *userManagementService) assignVehicleToUser(userID string, vehicleID int64) error {
+	updateData := map[string]interface{}{
+		"vehicle_id": vehicleID,
+	}
+
+	_, _, err := s.supabaseClient.Client().From("users").
+		Update(updateData, "", "").
+		Eq("id", userID).
+		Execute()
+
+	if err != nil {
+		return fmt.Errorf("failed to update user with vehicle_id: %w", err)
+	}
+
+	return nil
 }
 
 // getFleetManagerByID retrieves a fleet manager by ID from Supabase
