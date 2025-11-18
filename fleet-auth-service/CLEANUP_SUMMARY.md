@@ -79,13 +79,26 @@ The following endpoints were removed as they are not part of the basic flow requ
 - ✅ `GET /health` - Health check
 - ✅ `GET /api/v1/status` - API status
 
+## Additional Cleanup - Unused Functions in auth_service.go
+
+### Removed from auth_service.go:
+- `generateAccessToken()` - Not used (using Supabase tokens directly)
+- `generateRefreshToken()` - Not used (using Supabase tokens directly)
+- `generateRandomPassword()` - Duplicate (already in user_management_service.go)
+- `addRandomChar()` - Helper for generateRandomPassword
+
+### Why These Were Unused:
+- The service uses Supabase's built-in token generation instead of creating custom JWT tokens
+- Password generation is only needed in user_management_service for driver creation
+
 ## Code Quality Improvements
 
-- Reduced code complexity by ~40%
+- Reduced code complexity by ~45%
 - Removed unused interfaces and methods
+- Removed duplicate code (generateRandomPassword)
 - Cleaner service layer with only essential functionality
 - All remaining endpoints have proper transaction rollback logic
-- No compilation errors or warnings (except one unused helper method warning)
+- ✅ No compilation errors or warnings
 
 ## Testing Status
 

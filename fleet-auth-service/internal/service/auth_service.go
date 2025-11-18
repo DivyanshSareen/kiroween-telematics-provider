@@ -1,14 +1,12 @@
 package service
 
 import (
-	"crypto/rand"
 	"fleet-auth-service/internal/client"
 	"fleet-auth-service/internal/config"
 	"fleet-auth-service/internal/models"
 	"fleet-auth-service/internal/util"
 	"fmt"
 	"regexp"
-	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -428,42 +426,6 @@ func (s *authService) RefreshToken(refreshToken string) (*models.AuthResponse, e
 	}, nil
 }
 
-// generateAccessToken creates a JWT access token with user claims
-func (s *authService) generateAccessToken(userID string, role models.UserRole, fleetID int64) (string, error) {
-	claims := &models.TokenClaims{
-		UserID:  userID,
-		Role:    role,
-		FleetID: fleetID,
-		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.config.AccessTokenExpiry)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			NotBefore: jwt.NewNumericDate(time.Now()),
-			Issuer:    "fleet-auth-service",
-			Subject:   userID,
-			ID:        uuid.New().String(),
-		},
-	}
-
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString([]byte(s.config.JWTSecret))
-}
-
-// generateRefreshToken creates a JWT refresh token
-func (s *authService) generateRefreshToken(userID string, role models.UserRole, fleetID int64) (string, error) {
-	claims := jwt.MapClaims{
-		"user_id":  userID,
-		"role":     string(role),
-		"fleet_id": fleetID,
-		"type":     "refresh",
-		"exp":      time.Now().Add(s.config.RefreshTokenExpiry).Unix(),
-		"iat":      time.Now().Unix(),
-		"jti":      uuid.New().String(),
-	}
-
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString([]byte(s.config.JWTSecret))
-}
-
 // validatePasswordComplexity validates password meets complexity requirements
 func (s *authService) validatePasswordComplexity(password string) error {
 	if len(password) < 8 {
@@ -490,57 +452,5 @@ func (s *authService) validatePasswordComplexity(password string) error {
 		return fmt.Errorf("password must contain at least one special character")
 	}
 
-	return nil
-}
-
-// generateRandomPassword generates a random password for temporary use
-func (s *authService) generateRandomPassword(length int) (string, error) {
-	if length < 8 {
-		length = 12 // Default to 12 characters
-	}
-
-	// Character sets
-	lowercase := "abcdefghijklmnopqrstuvwxyz"
-	uppercase := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-	digits := "0123456789"
-	special := "!@#$%^&*"
-
-	// Ensure at least one character from each set
-	var password strings.Builder
-
-	// Add one from each required set
-	if err := s.addRandomChar(&password, uppercase); err != nil {
-		return "", err
-	}
-	if err := s.addRandomChar(&password, lowercase); err != nil {
-		return "", err
-	}
-	if err := s.addRandomChar(&password, digits); err != nil {
-		return "", err
-	}
-	if err := s.addRandomChar(&password, special); err != nil {
-		return "", err
-	}
-
-	// Fill the rest with random characters from all sets
-	allChars := lowercase + uppercase + digits + special
-	for i := 4; i < length; i++ {
-		if err := s.addRandomChar(&password, allChars); err != nil {
-			return "", err
-		}
-	}
-
-	return password.String(), nil
-}
-
-// addRandomChar adds a random character from the given set to the builder
-func (s *authService) addRandomChar(builder *strings.Builder, charset string) error {
-	randomBytes := make([]byte, 1)
-	if _, err := rand.Read(randomBytes); err != nil {
-		return err
-	}
-
-	index := int(randomBytes[0]) % len(charset)
-	builder.WriteByte(charset[index])
 	return nil
 }
