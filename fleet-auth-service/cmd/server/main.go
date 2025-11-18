@@ -62,28 +62,28 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"status":"healthy","service":"fleet-auth-service"}`))
-	}).Methods("GET")
+	}).Methods("GET", "OPTIONS")
 
 	// Add API version endpoint
 	router.HandleFunc("/api/v1/status", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"status":"running","version":"1.0.0","service":"fleet-auth-service"}`))
-	}).Methods("GET")
+	}).Methods("GET", "OPTIONS")
 
 	// Authentication routes (public)
 	authRoutes := router.PathPrefix("/api/v1/auth").Subrouter()
-	authRoutes.HandleFunc("/register/fleet-manager", authHandler.RegisterFleetManager).Methods("POST")
-	authRoutes.HandleFunc("/register/driver", authHandler.RegisterDriver).Methods("POST")
-	authRoutes.HandleFunc("/login", authHandler.Login).Methods("POST")
-	authRoutes.HandleFunc("/refresh", authHandler.RefreshToken).Methods("POST")
+	authRoutes.HandleFunc("/register/fleet-manager", authHandler.RegisterFleetManager).Methods("POST", "OPTIONS")
+	authRoutes.HandleFunc("/register/driver", authHandler.RegisterDriver).Methods("POST", "OPTIONS")
+	authRoutes.HandleFunc("/login", authHandler.Login).Methods("POST", "OPTIONS")
+	authRoutes.HandleFunc("/refresh", authHandler.RefreshToken).Methods("POST", "OPTIONS")
 
 	// User management routes (protected - require fleet manager role)
 	userRoutes := router.PathPrefix("/api/v1/users").Subrouter()
 	// Apply middleware in correct order: first validate JWT, then check role
 	userRoutes.Use(authMiddleware.ValidateJWT)
 	userRoutes.Use(authMiddleware.RequireRole(models.RoleFleetManager))
-	userRoutes.HandleFunc("/drivers", userManagementHandler.CreateDriverAccount).Methods("POST")
+	userRoutes.HandleFunc("/drivers", userManagementHandler.CreateDriverAccount).Methods("POST", "OPTIONS")
 
 	// Create HTTP server
 	server := &http.Server{
