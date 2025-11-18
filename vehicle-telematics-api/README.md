@@ -22,13 +22,14 @@ A webhook API service for receiving and storing GPS location data from vehicle t
 cp .env.example .env
 ```
 
-2. Update the `.env` file with your database credentials:
+2. Update the `.env` file with your database credentials and JWT secret:
 ```
 DATABASE_URL=postgres://user:password@localhost:5432/telematics?sslmode=disable
 PORT=8080
 LOG_LEVEL=info
 DB_MAX_CONNECTIONS=10
 DB_CONNECTION_TIMEOUT=30
+JWT_SECRET=your-supabase-jwt-secret-here
 ```
 
 3. Create the database table:

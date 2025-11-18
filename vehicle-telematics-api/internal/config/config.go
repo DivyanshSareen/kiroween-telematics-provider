@@ -17,6 +17,7 @@ type Config struct {
 	DBMaxConnections    int
 	DBConnectionTimeout time.Duration
 	AuthServiceURL      string
+	JWTSecret           string
 }
 
 // Load reads configuration from environment variables
@@ -32,11 +33,16 @@ func Load() (*Config, error) {
 		DBMaxConnections:    getEnvAsInt("DB_MAX_CONNECTIONS", 10),
 		DBConnectionTimeout: getEnvAsDuration("DB_CONNECTION_TIMEOUT", 30*time.Second),
 		AuthServiceURL:      getEnv("AUTH_SERVICE_URL", "http://localhost:8081"),
+		JWTSecret:           getEnv("JWT_SECRET", ""),
 	}
 
 	// Validate required fields
 	if cfg.DatabaseURL == "" {
 		return nil, fmt.Errorf("DATABASE_URL is required")
+	}
+
+	if cfg.JWTSecret == "" {
+		return nil, fmt.Errorf("JWT_SECRET is required")
 	}
 
 	return cfg, nil

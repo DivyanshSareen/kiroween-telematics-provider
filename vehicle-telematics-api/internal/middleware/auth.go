@@ -7,8 +7,9 @@ import (
 	"net/http"
 	"strings"
 
-	"vehicle-telematics-api/internal/client"
 	"vehicle-telematics-api/internal/models"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
 // contextKey is a custom type for context keys to avoid collisions
@@ -28,13 +29,13 @@ type UserContext struct {
 
 // AuthMiddleware provides authentication and authorization functionality
 type AuthMiddleware struct {
-	authClient *client.AuthClient
+	jwtSecret []byte
 }
 
 // NewAuthMiddleware creates a new authentication middleware
-func NewAuthMiddleware(authServiceURL string) *AuthMiddleware {
+func NewAuthMiddleware(jwtSecret string) *AuthMiddleware {
 	return &AuthMiddleware{
-		authClient: client.NewAuthClient(authServiceURL),
+		jwtSecret: []byte(jwtSecret),
 	}
 }
 
@@ -140,6 +141,15 @@ func (m *AuthMiddleware) extractTokenFromHeader(r *http.Request) (string, error)
 	return token, nil
 }
 
+// SupabaseClaims represents Supabase JWT token claims
+type SupabaseClaims struct {
+	jwt.RegisteredClaims
+	Role         string                 `json:"role"`
+	UserID       string                 `json:"sub"`
+	AppMetadata  map[string]interface{} `json:"app_metadata,omitempty"`
+	UserMetadata map[string]interface{} `json:"user_metadata,omitempty"`
+}
+
 // TokenClaims represents JWT token claims
 type TokenClaims struct {
 	UserID  string `json:"user_id"`
@@ -147,26 +157,60 @@ type TokenClaims struct {
 	FleetID string `json:"fleet_id"`
 }
 
-// validateToken validates JWT token and extracts claims using the auth service
-func (m *AuthMiddleware) validateToken(token string) (*TokenClaims, error) {
-	if token == "" {
+// validateToken validates JWT token locally and extracts claims
+func (m *AuthMiddleware) validateToken(tokenString string) (*TokenClaims, error) {
+	if tokenString == "" {
 		return nil, fmt.Errorf("empty token")
 	}
 
-	// Validate token with the fleet-auth-service
-	response, err := m.authClient.ValidateToken(token)
+	// Parse and validate the token
+	token, err := jwt.ParseWithClaims(tokenString, &SupabaseClaims{}, func(token *jwt.Token) (interface{}, error) {
+		// Verify signing method
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return m.jwtSecret, nil
+	})
+
 	if err != nil {
-		return nil, fmt.Errorf("token validation failed: %w", err)
+		return nil, fmt.Errorf("failed to parse token: %w", err)
 	}
 
-	if !response.Valid {
-		return nil, fmt.Errorf("invalid token: %s", response.Error)
+	if !token.Valid {
+		return nil, fmt.Errorf("invalid token")
+	}
+
+	// Extract claims
+	claims, ok := token.Claims.(*SupabaseClaims)
+	if !ok {
+		return nil, fmt.Errorf("failed to extract claims")
+	}
+
+	// Extract custom role from user_metadata (not the Supabase role)
+	customRole := ""
+	if claims.UserMetadata != nil {
+		if role, ok := claims.UserMetadata["role"].(string); ok {
+			customRole = role
+		}
+	}
+
+	// Extract fleet_id from user_metadata or app_metadata
+	fleetID := ""
+	if claims.UserMetadata != nil {
+		if fid, ok := claims.UserMetadata["fleet_id"].(float64); ok {
+			fleetID = fmt.Sprintf("%.0f", fid)
+		}
+	}
+	if fleetID == "" && claims.AppMetadata != nil {
+		if fid, ok := claims.AppMetadata["fleet_id"].(float64); ok {
+			fleetID = fmt.Sprintf("%.0f", fid)
+		}
 	}
 
 	return &TokenClaims{
-		UserID:  response.UserID,
-		Role:    response.Role,
-		FleetID: response.FleetID,
+		UserID:  claims.UserID,
+		Role:    customRole,
+		FleetID: fleetID,
 	}, nil
 }
 

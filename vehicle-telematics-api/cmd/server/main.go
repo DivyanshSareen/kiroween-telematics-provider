@@ -39,7 +39,7 @@ func main() {
 	log.Println("Database connection established")
 
 	// Initialize authentication middleware
-	authMiddleware := middleware.NewAuthMiddleware(cfg.AuthServiceURL)
+	authMiddleware := middleware.NewAuthMiddleware(cfg.JWTSecret)
 
 	// Initialize repository
 	repo := repository.NewGPSRepository(db)

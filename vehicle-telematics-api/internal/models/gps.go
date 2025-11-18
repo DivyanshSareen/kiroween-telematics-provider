@@ -5,7 +5,7 @@ import "time"
 // GPSPingRequest represents the incoming webhook request payload
 type GPSPingRequest struct {
 	VehicleID int64     `json:"vehicle_id" validate:"required,min=1"`
-	UserID    int64     `json:"user_id" validate:"required,min=1"`
+	UserID    string    `json:"user_id" validate:"required,uuid"`
 	Latitude  float64   `json:"latitude" validate:"required,min=-90,max=90"`
 	Longitude float64   `json:"longitude" validate:"required,min=-180,max=180"`
 	Timestamp time.Time `json:"timestamp" validate:"required"`
@@ -15,7 +15,7 @@ type GPSPingRequest struct {
 type GPSPing struct {
 	ID        int64     `db:"id"`
 	VehicleID int64     `db:"vehicle_id"`
-	UserID    int64     `db:"user_id"`
+	UserID    string    `db:"user_id"`
 	Latitude  float64   `db:"latitude"`
 	Longitude float64   `db:"longitude"`
 	Timestamp time.Time `db:"timestamp"`
