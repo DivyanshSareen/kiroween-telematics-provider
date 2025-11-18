@@ -73,7 +73,6 @@ func main() {
 	authRoutes.HandleFunc("/register/driver", authHandler.RegisterDriver).Methods("POST")
 	authRoutes.HandleFunc("/login", authHandler.Login).Methods("POST")
 	authRoutes.HandleFunc("/refresh", authHandler.RefreshToken).Methods("POST")
-	authRoutes.HandleFunc("/reset-password", authHandler.ResetPassword).Methods("POST")
 
 	// User management routes (protected - require fleet manager role)
 	userRoutes := router.PathPrefix("/api/v1/users").Subrouter()
@@ -81,9 +80,6 @@ func main() {
 	userRoutes.Use(authMiddleware.ValidateJWT)
 	userRoutes.Use(authMiddleware.RequireRole(models.RoleFleetManager))
 	userRoutes.HandleFunc("/drivers", userManagementHandler.CreateDriverAccount).Methods("POST")
-	userRoutes.HandleFunc("/drivers", userManagementHandler.ListFleetDrivers).Methods("GET")
-	userRoutes.HandleFunc("/drivers/deactivate", userManagementHandler.DeactivateDriver).Methods("POST")
-	userRoutes.HandleFunc("/drivers/reset-password", userManagementHandler.ResetDriverPassword).Methods("POST")
 
 	// Create HTTP server
 	server := &http.Server{

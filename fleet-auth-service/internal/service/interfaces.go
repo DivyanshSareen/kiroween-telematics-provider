@@ -13,15 +13,11 @@ type AuthService interface {
 	Login(credentials models.LoginRequest) (*models.AuthResponse, error)
 	ValidateToken(token string) (*models.TokenClaims, error)
 	RefreshToken(refreshToken string) (*models.AuthResponse, error)
-	ResetPassword(email string) error
 }
 
 // UserManagementService defines the interface for user management operations
 type UserManagementService interface {
 	CreateDriverAccount(fleetManagerID string, driverDetails models.DriverRequest) (*models.User, string, error)
-	ListFleetDrivers(fleetManagerID string) ([]models.User, error)
-	DeactivateDriver(fleetManagerID, driverID string) error
-	ResetDriverPassword(fleetManagerID, driverID string) (string, error)
 }
 
 // AuditService defines the interface for audit logging operations

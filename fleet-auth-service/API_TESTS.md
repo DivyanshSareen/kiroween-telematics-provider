@@ -165,6 +165,17 @@ curl -X POST http://localhost:8080/api/v1/auth/refresh \
 - The refresh token endpoint returns a new access token and a new refresh token
 - All tokens expire in 3600 seconds (1 hour)
 
-## Known Issues
+## Available Endpoints Summary
 
-- Transaction rollback not implemented: If driver creation fails at database insert, the auth user is not deleted (TODO: implement proper rollback)
+### Public Endpoints (No Authentication Required)
+1. `POST /api/v1/auth/register/fleet-manager` - Register a new fleet manager
+2. `POST /api/v1/auth/register/driver` - Register a new driver (for testing)
+3. `POST /api/v1/auth/login` - Login (fleet manager or driver)
+4. `POST /api/v1/auth/refresh` - Refresh access token
+
+### Protected Endpoints (Requires Fleet Manager Authentication)
+5. `POST /api/v1/users/drivers` - Create a driver account (fleet manager only)
+
+### Health Check Endpoints
+- `GET /health` - Basic health check
+- `GET /api/v1/status` - API status and version

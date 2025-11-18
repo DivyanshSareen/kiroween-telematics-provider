@@ -428,23 +428,6 @@ func (s *authService) RefreshToken(refreshToken string) (*models.AuthResponse, e
 	}, nil
 }
 
-// ResetPassword initiates a password reset process
-func (s *authService) ResetPassword(email string) error {
-	// Use Supabase's password reset functionality
-	err := s.supabaseClient.Auth().Recover(types.RecoverRequest{
-		Email: email,
-	})
-	if err != nil {
-		s.auditService.LogAuthenticationAttempt("", models.OutcomeFailure, fmt.Sprintf("Password reset failed for %s: %v", email, err))
-		return fmt.Errorf("failed to send password reset email: %w", err)
-	}
-
-	// Log password reset request
-	s.auditService.LogAuthenticationAttempt("", models.OutcomeSuccess, fmt.Sprintf("Password reset requested for %s", email))
-
-	return nil
-}
-
 // generateAccessToken creates a JWT access token with user claims
 func (s *authService) generateAccessToken(userID string, role models.UserRole, fleetID int64) (string, error) {
 	claims := &models.TokenClaims{

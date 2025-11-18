@@ -200,42 +200,6 @@ func (h *AuthHandler) RefreshToken(w http.ResponseWriter, r *http.Request) {
 	h.writeJSONResponse(w, http.StatusOK, authResponse)
 }
 
-// ResetPassword handles password reset requests
-func (h *AuthHandler) ResetPassword(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		h.writeErrorResponse(w, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", "Method not allowed", "")
-		return
-	}
-
-	var req struct {
-		Email string `json:"email" validate:"required,email"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		h.writeErrorResponse(w, http.StatusBadRequest, "INVALID_JSON", "Invalid JSON format", err.Error())
-		return
-	}
-
-	// Validate request
-	if err := h.validator.Struct(req); err != nil {
-		h.writeErrorResponse(w, http.StatusBadRequest, "VALIDATION_ERROR", "Invalid email format", err.Error())
-		return
-	}
-
-	// Initiate password reset
-	err := h.authService.ResetPassword(req.Email)
-	if err != nil {
-		// For security reasons, we don't reveal whether the email exists or not
-		// Always return success to prevent email enumeration attacks
-	}
-
-	response := map[string]interface{}{
-		"message": "If the email exists in our system, a password reset link has been sent",
-	}
-
-	h.writeJSONResponse(w, http.StatusOK, response)
-}
-
 // Helper methods
 
 // writeJSONResponse writes a JSON response
