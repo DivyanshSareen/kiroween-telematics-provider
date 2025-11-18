@@ -16,11 +16,13 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/rs/cors"
 )
 
 func main() {
 	// Load configuration
 	cfg, err := config.Load()
+
 	if err != nil {
 		log.Fatalf("Failed to load configuration: %v", err)
 	}
@@ -54,9 +56,6 @@ func main() {
 	// Initialize router
 	router := mux.NewRouter()
 
-	// Apply CORS middleware globally
-	router.Use(middleware.CORSMiddleware)
-
 	// Add basic health check endpoint
 	router.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -85,10 +84,17 @@ func main() {
 	userRoutes.Use(authMiddleware.RequireRole(models.RoleFleetManager))
 	userRoutes.HandleFunc("/drivers", userManagementHandler.CreateDriverAccount).Methods("POST", "OPTIONS")
 
+	corsHandler := cors.New(cors.Options{
+		AllowedOrigins:   []string{"*"}, // allow all origins
+		AllowedMethods:   []string{"GET", "POST", "OPTIONS", "PUT", "DELETE"},
+		AllowedHeaders:   []string{"Authorization", "Content-Type"},
+		AllowCredentials: true,
+	}).Handler(router)
+
 	// Create HTTP server
 	server := &http.Server{
 		Addr:         ":" + cfg.Port,
-		Handler:      router,
+		Handler:      corsHandler, // use corsHandler here, not router directly
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,
