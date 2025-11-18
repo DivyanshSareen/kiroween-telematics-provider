@@ -6,7 +6,6 @@ import (
 	"log"
 	"net/http"
 	"strings"
-	"time"
 
 	"vehicle-telematics-api/internal/models"
 	"vehicle-telematics-api/internal/repository"
@@ -122,25 +121,16 @@ func (h *GPSHandler) handleBatch(w http.ResponseWriter, rawBody json.RawMessage)
 	h.sendSuccess(w, http.StatusCreated, message, 0, ids)
 }
 
-// HandleHealth checks the health of the service and database
+// HandleHealth returns a simple health check without database calls
 func (h *GPSHandler) HandleHealth(w http.ResponseWriter, r *http.Request) {
-	response := models.HealthCheckResponse{
-		Status:    "healthy",
-		Database:  "connected",
-		Timestamp: time.Now(),
-	}
-
-	// Check database connection
-	if err := h.repo.HealthCheck(); err != nil {
-		log.Printf("Health check failed: %v", err)
-		response.Status = "unhealthy"
-		response.Database = "disconnected"
-		w.WriteHeader(http.StatusServiceUnavailable)
-	} else {
-		w.WriteHeader(http.StatusOK)
-	}
-
 	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+
+	response := map[string]string{
+		"status":  "healthy",
+		"service": "vehicle-telematics-api",
+	}
+
 	json.NewEncoder(w).Encode(response)
 }
 

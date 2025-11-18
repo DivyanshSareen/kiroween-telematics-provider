@@ -28,7 +28,7 @@ type HealthResponse struct {
 }
 
 // HandleHealth handles GET /health
-// Checks database connectivity and returns status
+// Returns a simple health status without database calls
 func (h *HealthHandler) HandleHealth(w http.ResponseWriter, r *http.Request) {
 	// Only allow GET method
 	if r.Method != http.MethodGet {
@@ -36,23 +36,10 @@ func (h *HealthHandler) HandleHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check database connectivity
-	dbStatus := "connected"
-	overallStatus := "healthy"
-	statusCode := http.StatusOK
-
-	err := h.db.Ping(r.Context())
-	if err != nil {
-		dbStatus = "disconnected"
-		overallStatus = "unhealthy"
-		statusCode = http.StatusServiceUnavailable
+	response := map[string]string{
+		"status":  "healthy",
+		"service": "fleet-dashboard-api",
 	}
 
-	response := HealthResponse{
-		Status:    overallStatus,
-		Database:  dbStatus,
-		Timestamp: time.Now().UTC(),
-	}
-
-	models.RespondWithJSON(w, statusCode, response)
+	models.RespondWithJSON(w, http.StatusOK, response)
 }
