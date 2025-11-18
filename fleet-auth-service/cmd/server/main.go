@@ -54,6 +54,9 @@ func main() {
 	// Initialize router
 	router := mux.NewRouter()
 
+	// Apply CORS middleware globally
+	router.Use(middleware.CORSMiddleware)
+
 	// Add basic health check endpoint
 	router.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
