@@ -66,10 +66,11 @@ func (s *authService) RegisterFleetManager(req models.FleetManagerRequest) (*mod
 	}
 
 	// Update user metadata in Supabase Auth with fleet_id
+	// Store fleet_id as string to avoid JavaScript number precision issues with large int64 values
 	_, err = s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).AdminUpdateUser(types.AdminUpdateUserRequest{
 		UserID: userUUID,
 		UserMetadata: map[string]interface{}{
-			"fleet_id": fleetID,
+			"fleet_id": fmt.Sprintf("%d", fleetID),
 		},
 	})
 	if err != nil {

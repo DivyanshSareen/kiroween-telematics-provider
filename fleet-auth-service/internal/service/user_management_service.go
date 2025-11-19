@@ -58,16 +58,17 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 	driverEmail := fmt.Sprintf("%s@driver.fleet.local", driverDetails.Username)
 
 	// Create user in Supabase Auth
+	// Store fleet_id and vehicle_id as strings to avoid JavaScript number precision issues
 	authResp, err := s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).Signup(types.SignupRequest{
 		Email:    driverEmail,
 		Password: tempPassword,
 		Data: map[string]interface{}{
 			"role":         string(models.RoleDriver),
-			"fleet_id":     fleetManagerUser.FleetID,
+			"fleet_id":     fmt.Sprintf("%d", fleetManagerUser.FleetID),
 			"username":     driverDetails.Username,
 			"full_name":    driverDetails.FullName,
 			"phone_number": driverDetails.PhoneNumber,
-			"vehicle_id":   driverDetails.VehicleID,
+			"vehicle_id":   fmt.Sprintf("%d", driverDetails.VehicleID),
 			"created_by":   fleetManagerID,
 		},
 	})
