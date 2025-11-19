@@ -7,6 +7,7 @@ import (
 	"fleet-auth-service/internal/util"
 	"fmt"
 	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -350,8 +351,20 @@ func (s *authService) Login(credentials models.LoginRequest) (*models.AuthRespon
 
 	// Extract user metadata
 	role := models.UserRole(authResp.User.UserMetadata["role"].(string))
-	fleetIDFloat := authResp.User.UserMetadata["fleet_id"].(float64)
-	fleetID := int64(fleetIDFloat)
+
+	// Parse fleet_id as string (new format) or float64 (old format for backward compatibility)
+	var fleetID int64
+	if fleetIDStr, ok := authResp.User.UserMetadata["fleet_id"].(string); ok {
+		parsed, err := strconv.ParseInt(fleetIDStr, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("invalid fleet_id format: %w", err)
+		}
+		fleetID = parsed
+	} else if fleetIDFloat, ok := authResp.User.UserMetadata["fleet_id"].(float64); ok {
+		fleetID = int64(fleetIDFloat)
+	} else {
+		return nil, fmt.Errorf("fleet_id not found in user metadata")
+	}
 
 	// Create our user object
 	user := &models.User{
@@ -434,20 +447,29 @@ func (s *authService) ValidateToken(tokenString string) (*models.TokenClaims, er
 		return nil, fmt.Errorf("missing role in token")
 	}
 
-	// Extract fleet_id
-	fleetIDFloat, ok := userMetadata["fleet_id"].(float64)
-	if !ok {
+	// Extract fleet_id - try string first (new format), then float64 (old format)
+	var fleetID int64
+	if fleetIDStr, ok := userMetadata["fleet_id"].(string); ok {
+		parsed, err := strconv.ParseInt(fleetIDStr, 10, 64)
+		if err != nil {
+			fmt.Printf("DEBUG: Invalid fleet_id string format: %v\n", err)
+			return nil, fmt.Errorf("invalid fleet_id format")
+		}
+		fleetID = parsed
+	} else if fleetIDFloat, ok := userMetadata["fleet_id"].(float64); ok {
+		fleetID = int64(fleetIDFloat)
+	} else {
 		fmt.Printf("DEBUG: Missing fleet_id in user_metadata: %+v\n", userMetadata)
 		return nil, fmt.Errorf("missing fleet_id in token")
 	}
 
-	fmt.Printf("DEBUG: Token validated successfully - UserID: %s, Role: %s, FleetID: %d\n", userID, roleStr, int64(fleetIDFloat))
+	fmt.Printf("DEBUG: Token validated successfully - UserID: %s, Role: %s, FleetID: %d\n", userID, roleStr, fleetID)
 
 	// Create our TokenClaims structure
 	tokenClaims := &models.TokenClaims{
 		UserID:  userID,
 		Role:    models.UserRole(roleStr),
-		FleetID: int64(fleetIDFloat),
+		FleetID: fleetID,
 	}
 
 	return tokenClaims, nil
@@ -465,8 +487,20 @@ func (s *authService) RefreshToken(refreshToken string) (*models.AuthResponse, e
 
 	// Extract user metadata
 	role := models.UserRole(authResp.User.UserMetadata["role"].(string))
-	fleetIDFloat := authResp.User.UserMetadata["fleet_id"].(float64)
-	fleetID := int64(fleetIDFloat)
+
+	// Parse fleet_id as string (new format) or float64 (old format for backward compatibility)
+	var fleetID int64
+	if fleetIDStr, ok := authResp.User.UserMetadata["fleet_id"].(string); ok {
+		parsed, err := strconv.ParseInt(fleetIDStr, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("invalid fleet_id format: %w", err)
+		}
+		fleetID = parsed
+	} else if fleetIDFloat, ok := authResp.User.UserMetadata["fleet_id"].(float64); ok {
+		fleetID = int64(fleetIDFloat)
+	} else {
+		return nil, fmt.Errorf("fleet_id not found in user metadata")
+	}
 
 	// Create user object for response
 	user := &models.User{
