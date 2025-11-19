@@ -15,8 +15,8 @@ const (
 
 // Config holds the configuration for the GPS ping generator
 type Config struct {
-	VehicleID     int64
-	UserID        int64
+	VehicleID     string
+	UserID        string
 	StartLat      float64
 	StartLon      float64
 	EndLat        float64
@@ -37,8 +37,8 @@ func ParseFlags() (*Config, error) {
 
 	config := &Config{}
 
-	flag.Int64Var(&config.VehicleID, "vehicle_id", 0, "Vehicle ID (required)")
-	flag.Int64Var(&config.UserID, "user_id", 0, "User ID (required)")
+	flag.StringVar(&config.VehicleID, "vehicle_id", "", "Vehicle ID (required, UUID or integer)")
+	flag.StringVar(&config.UserID, "user_id", "", "User ID (required, UUID or integer)")
 	flag.Float64Var(&config.StartLat, "start_lat", 0, "Starting latitude (required, -90 to 90)")
 	flag.Float64Var(&config.StartLon, "start_lon", 0, "Starting longitude (required, -180 to 180)")
 	flag.Float64Var(&config.EndLat, "end_lat", 0, "Ending latitude (required, -90 to 90)")
@@ -58,13 +58,13 @@ func ParseFlags() (*Config, error) {
 // Validate checks if the configuration is valid
 func (c *Config) Validate() error {
 	// Validate vehicle ID
-	if c.VehicleID <= 0 {
-		return fmt.Errorf("vehicle_id must be a positive integer, got: %d", c.VehicleID)
+	if c.VehicleID == "" {
+		return fmt.Errorf("vehicle_id is required")
 	}
 
 	// Validate user ID
-	if c.UserID <= 0 {
-		return fmt.Errorf("user_id must be a positive integer, got: %d", c.UserID)
+	if c.UserID == "" {
+		return fmt.Errorf("user_id is required")
 	}
 
 	// Validate start latitude

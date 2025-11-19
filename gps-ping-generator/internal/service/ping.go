@@ -1,7 +1,9 @@
 package service
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
 	"time"
 
 	"gps-ping-generator/internal/models"
@@ -24,7 +26,7 @@ func NewPingService(routeService *RouteService) *PingService {
 // and calculates cumulative timestamps starting from the provided start time
 func (s *PingService) GeneratePings(
 	steps []models.OSRMStep,
-	vehicleID, userID int64,
+	vehicleID, userID string,
 	startTime time.Time,
 ) ([]models.GPSPing, error) {
 	if len(steps) == 0 {
@@ -72,4 +74,22 @@ func (s *PingService) GeneratePings(
 	}
 
 	return pings, nil
+}
+
+// SavePingsToFile saves GPS pings to a JSON file
+func (s *PingService) SavePingsToFile(pings []models.GPSPing, filename string) error {
+	file, err := os.Create(filename)
+	if err != nil {
+		return fmt.Errorf("failed to create file: %w", err)
+	}
+	defer file.Close()
+
+	encoder := json.NewEncoder(file)
+	encoder.SetIndent("", "  ")
+
+	if err := encoder.Encode(pings); err != nil {
+		return fmt.Errorf("failed to encode pings: %w", err)
+	}
+
+	return nil
 }

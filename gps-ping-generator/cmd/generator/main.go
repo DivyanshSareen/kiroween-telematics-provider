@@ -20,8 +20,8 @@ func main() {
 	if err != nil {
 		log.Printf("Configuration error: %v", err)
 		fmt.Fprintf(os.Stderr, "\nUsage:\n")
-		fmt.Fprintf(os.Stderr, "  -vehicle_id int     Vehicle ID (required)\n")
-		fmt.Fprintf(os.Stderr, "  -user_id int        User ID (required)\n")
+		fmt.Fprintf(os.Stderr, "  -vehicle_id string  Vehicle ID (required, UUID or integer)\n")
+		fmt.Fprintf(os.Stderr, "  -user_id string     User ID (required, UUID or integer)\n")
 		fmt.Fprintf(os.Stderr, "  -start_lat float    Starting latitude (required, -90 to 90)\n")
 		fmt.Fprintf(os.Stderr, "  -start_lon float    Starting longitude (required, -180 to 180)\n")
 		fmt.Fprintf(os.Stderr, "  -end_lat float      Ending latitude (required, -90 to 90)\n")
@@ -33,8 +33,8 @@ func main() {
 	// Log input parameters
 	log.Printf("Starting GPS Ping Generator")
 	log.Printf("Input parameters:")
-	log.Printf("  Vehicle ID: %d", cfg.VehicleID)
-	log.Printf("  User ID: %d", cfg.UserID)
+	log.Printf("  Vehicle ID: %s", cfg.VehicleID)
+	log.Printf("  User ID: %s", cfg.UserID)
 	log.Printf("  Start coordinates: (%.6f, %.6f)", cfg.StartLat, cfg.StartLon)
 	log.Printf("  End coordinates: (%.6f, %.6f)", cfg.EndLat, cfg.EndLon)
 	log.Printf("  Telematics API URL: %s", cfg.TelematicsURL)
@@ -78,6 +78,13 @@ func main() {
 		log.Printf("  Last ping timestamp: %s", pings[len(pings)-1].Timestamp.Format(time.RFC3339))
 		duration := pings[len(pings)-1].Timestamp.Sub(pings[0].Timestamp)
 		log.Printf("  Total duration: %.2f seconds", duration.Seconds())
+	}
+
+	// Save pings to JSON file
+	if err := pingService.SavePingsToFile(pings, "generated_pings.json"); err != nil {
+		log.Printf("Warning: Failed to save pings to file: %v", err)
+	} else {
+		log.Printf("Pings saved to generated_pings.json")
 	}
 
 	// Submit pings to telematics API
