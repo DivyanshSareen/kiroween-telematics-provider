@@ -7,6 +7,7 @@ import (
 
 	"fleet-dashboard-api/internal/models"
 	"fleet-dashboard-api/internal/repository"
+	"fleet-dashboard-api/internal/util"
 )
 
 // TripService handles trip-related business logic
@@ -62,9 +63,106 @@ func (s *TripService) GetTripAnalytics(ctx context.Context, fleetID int64, start
 	}, nil
 }
 
+// ListTrips retrieves a paginated list of trips for a fleet
+// Trips are ordered by start_time descending (most recent first)
+// Returns trip summaries with pagination metadata
+func (s *TripService) ListTrips(ctx context.Context, fleetID int64, page, pageSize int) (*models.TripListResponse, error) {
+	// Calculate offset for pagination
+	offset := models.CalculateOffset(page, pageSize)
+
+	// Get paginated trips from repository
+	trips, totalCount, err := s.tripRepo.ListTrips(ctx, fleetID, pageSize, offset)
+	if err != nil {
+		return nil, err
+	}
+
+	// Apply precision formatting to trip summaries
+	for _, trip := range trips {
+		trip.DurationMinutes = roundToDecimal(trip.DurationMinutes, 2)
+		trip.DistanceKm = roundToDecimal(trip.DistanceKm, 2)
+	}
+
+	// Calculate pagination metadata
+	pagination := models.CalculatePaginationInfo(page, pageSize, totalCount)
+
+	return &models.TripListResponse{
+		Trips:      trips,
+		Pagination: pagination,
+	}, nil
+}
+
 // GetTripDetails retrieves detailed information about a specific trip
-// including the complete GPS route
-func (s *TripService) GetTripDetails(ctx context.Context, tripID int64) (*models.TripDetails, error) {
+// including the complete GPS route with geometry conversion
+func (s *TripService) GetTripDetails(ctx context.Context, tripID int64) (*models.TripDetailsResponse, error) {
+	// Get trip information with geometry data
+	trip, routeWKT, startLocationWKT, endLocationWKT, err := s.tripRepo.GetTripByIDWithGeometry(ctx, tripID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Convert route geometry from WKT to coordinate array
+	var route []models.Coordinate
+	if routeWKT.Valid && routeWKT.String != "" {
+		parsedRoute, err := util.ParseLineString(routeWKT)
+		if err != nil {
+			// Log error but continue - route is optional
+			// In production, you might want to log this error
+			route = []models.Coordinate{}
+		} else {
+			route = parsedRoute
+		}
+	} else {
+		route = []models.Coordinate{}
+	}
+
+	// Convert start location from WKT to coordinate
+	var startLocation *models.Coordinate
+	if startLocationWKT.Valid && startLocationWKT.String != "" {
+		parsedStart, err := util.ParsePoint(startLocationWKT)
+		if err != nil {
+			// Log error but continue - start location is optional
+			startLocation = nil
+		} else {
+			startLocation = parsedStart
+		}
+	}
+
+	// Convert end location from WKT to coordinate
+	var endLocation *models.Coordinate
+	if endLocationWKT.Valid && endLocationWKT.String != "" {
+		parsedEnd, err := util.ParsePoint(endLocationWKT)
+		if err != nil {
+			// Log error but continue - end location is optional
+			endLocation = nil
+		} else {
+			endLocation = parsedEnd
+		}
+	}
+
+	// Convert to TripDetailsResponse with unit conversions and precision formatting
+	return &models.TripDetailsResponse{
+		ID:              trip.ID,
+		VehicleID:       trip.VehicleID,
+		VehicleName:     trip.VehicleName,
+		DriverID:        trip.DriverID,
+		DriverName:      trip.DriverName,
+		StartTime:       trip.StartTime,
+		EndTime:         trip.EndTime,
+		DurationMinutes: roundToDecimal(float64(trip.DurationSeconds)/60.0, 2),
+		DistanceKm:      roundToDecimal(trip.DistanceMeters/1000.0, 2),
+		MaxSpeedKmh:     roundToDecimal(trip.MaxSpeedKmh, 1),
+		AvgSpeedKmh:     roundToDecimal(trip.AvgSpeedKmh, 1),
+		IdleTimeMinutes: roundToDecimal(float64(trip.IdleTimeSeconds)/60.0, 2),
+		StartLocation:   startLocation,
+		EndLocation:     endLocation,
+		Route:           route,
+	}, nil
+}
+
+// GetTripDetailsLegacy retrieves detailed information about a specific trip
+// including the complete GPS route (legacy version using GPS pings)
+// This method is kept for backward compatibility
+func (s *TripService) GetTripDetailsLegacy(ctx context.Context, tripID int64) (*models.TripDetails, error) {
 	// Get trip information
 	trip, err := s.tripRepo.GetTripByID(ctx, tripID)
 	if err != nil {

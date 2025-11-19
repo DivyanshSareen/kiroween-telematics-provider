@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"fleet-dashboard-api/internal/models"
@@ -17,7 +18,66 @@ func NewVehicleRepository(db *Database) *VehicleRepository {
 	return &VehicleRepository{db: db}
 }
 
-// GetVehicles returns a paginated list of vehicles with their basic information
+// ListVehicles returns a paginated list of vehicles with their basic information
+// Filters by fleet_id to ensure data isolation
+func (r *VehicleRepository) ListVehicles(ctx context.Context, fleetID int64, limit, offset int) ([]*models.Vehicle, int, error) {
+	// First get the total count for pagination
+	var totalCount int
+	countQuery := `SELECT COUNT(*) FROM vehicles WHERE fleet_id = $1`
+	err := r.db.Pool.QueryRow(ctx, countQuery, fleetID).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// Get the paginated vehicle list
+	query := `
+		SELECT 
+			v.id,
+			v.name,
+			v.vin,
+			v.make,
+			v.model,
+			v.year,
+			u.full_name as driver_name
+		FROM vehicles v
+		LEFT JOIN users u ON v.user_id = u.id AND u.role = 'driver'
+		WHERE v.fleet_id = $1
+		ORDER BY v.name
+		LIMIT $2 OFFSET $3
+	`
+
+	rows, err := r.db.Pool.Query(ctx, query, fleetID, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var vehicles []*models.Vehicle
+	for rows.Next() {
+		var v models.Vehicle
+		err := rows.Scan(
+			&v.ID,
+			&v.Name,
+			&v.VIN,
+			&v.Make,
+			&v.Model,
+			&v.Year,
+			&v.DriverName,
+		)
+		if err != nil {
+			return nil, 0, err
+		}
+		vehicles = append(vehicles, &v)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, 0, err
+	}
+
+	return vehicles, totalCount, nil
+}
+
+// GetVehicles returns a paginated list of vehicles with their basic information (legacy method)
 func (r *VehicleRepository) GetVehicles(ctx context.Context, fleetID int64, limit, offset int) ([]*models.VehicleSummary, error) {
 	query := `
 		SELECT 
@@ -73,7 +133,60 @@ func (r *VehicleRepository) GetVehicles(ctx context.Context, fleetID int64, limi
 }
 
 // GetVehicleByID returns detailed information about a specific vehicle
-func (r *VehicleRepository) GetVehicleByID(ctx context.Context, vehicleID int64) (*models.VehicleSummary, error) {
+// Enhanced to include fleet filtering for data isolation
+func (r *VehicleRepository) GetVehicleByID(ctx context.Context, vehicleID int64, fleetID int64) (*models.VehicleDetails, error) {
+	query := `
+		SELECT 
+			v.id,
+			v.name,
+			v.vin,
+			v.make,
+			v.model,
+			v.year,
+			u.id as driver_id,
+			u.full_name as driver_name,
+			u.phone_number as driver_phone
+		FROM vehicles v
+		LEFT JOIN users u ON v.user_id = u.id AND u.role = 'driver'
+		WHERE v.id = $1 AND v.fleet_id = $2
+	`
+
+	var v models.VehicleDetails
+	var driverID sql.NullString
+	var driverName sql.NullString
+	var driverPhone sql.NullString
+
+	err := r.db.Pool.QueryRow(ctx, query, vehicleID, fleetID).Scan(
+		&v.ID,
+		&v.Name,
+		&v.VIN,
+		&v.Make,
+		&v.Model,
+		&v.Year,
+		&driverID,
+		&driverName,
+		&driverPhone,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	// Handle nullable driver fields
+	if driverID.Valid {
+		v.DriverID = &driverID.String
+	}
+	if driverName.Valid {
+		v.DriverName = &driverName.String
+	}
+	if driverPhone.Valid {
+		v.DriverPhone = &driverPhone.String
+	}
+
+	return &v, nil
+}
+
+// GetVehicleByIDLegacy returns detailed information about a specific vehicle (legacy method)
+func (r *VehicleRepository) GetVehicleByIDLegacy(ctx context.Context, vehicleID int64) (*models.VehicleSummary, error) {
 	query := `
 		SELECT 
 			v.id,
@@ -178,6 +291,45 @@ func (r *VehicleRepository) GetVehicleTripHistory(ctx context.Context, vehicleID
 	}
 
 	return trips, nil
+}
+
+// GetVehicleTripCount returns the total number of trips for a specific vehicle
+func (r *VehicleRepository) GetVehicleTripCount(ctx context.Context, vehicleID int64) (int, error) {
+	var count int
+	query := `SELECT COUNT(*) FROM trips WHERE vehicle_id = $1`
+
+	err := r.db.Pool.QueryRow(ctx, query, vehicleID).Scan(&count)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+// GetVehicleLastLocation returns the most recent GPS location for a vehicle
+func (r *VehicleRepository) GetVehicleLastLocation(ctx context.Context, vehicleID int64) (*models.GPSPoint, error) {
+	query := `
+		SELECT latitude, longitude, timestamp
+		FROM gps_pings
+		WHERE vehicle_id = $1
+		ORDER BY timestamp DESC
+		LIMIT 1
+	`
+
+	var gpsPoint models.GPSPoint
+	err := r.db.Pool.QueryRow(ctx, query, vehicleID).Scan(
+		&gpsPoint.Latitude,
+		&gpsPoint.Longitude,
+		&gpsPoint.Timestamp,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil // No GPS data available
+		}
+		return nil, err
+	}
+
+	return &gpsPoint, nil
 }
 
 // GetVehicleCount returns the total number of vehicles in a fleet

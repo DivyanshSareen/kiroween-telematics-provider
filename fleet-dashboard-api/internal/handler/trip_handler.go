@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"fleet-dashboard-api/internal/middleware"
 	"fleet-dashboard-api/internal/models"
 	"fleet-dashboard-api/internal/service"
 )
@@ -82,12 +83,55 @@ func (h *TripHandler) HandleTripAnalytics(w http.ResponseWriter, r *http.Request
 	models.RespondWithJSON(w, http.StatusOK, analytics)
 }
 
-// HandleTripDetails handles GET /api/trips/{id}
-// Path parameter: id (trip ID)
-func (h *TripHandler) HandleTripDetails(w http.ResponseWriter, r *http.Request) {
+// ListTrips handles GET /api/trips
+// Returns a paginated list of trips for the authenticated fleet manager's fleet
+// Query parameters: page (optional, default: 1), page_size (optional, default: 20, max: 100)
+func (h *TripHandler) ListTrips(w http.ResponseWriter, r *http.Request) {
 	// Only allow GET method
 	if r.Method != http.MethodGet {
 		models.RespondWithError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Method not allowed", nil)
+		return
+	}
+
+	// Extract fleet_id from JWT claims
+	fleetID, err := middleware.GetFleetID(r)
+	if err != nil {
+		models.RespondWithError(w, http.StatusUnauthorized, "unauthorized", "Authentication required", nil)
+		return
+	}
+
+	// Parse pagination parameters
+	paginationParams, err := models.ParsePaginationParams(r)
+	if err != nil {
+		models.RespondWithBadRequest(w, err.Error(), nil)
+		return
+	}
+
+	// Call service layer
+	response, err := h.tripService.ListTrips(r.Context(), fleetID, paginationParams.Page, paginationParams.PageSize)
+	if err != nil {
+		models.RespondWithInternalError(w, "Failed to retrieve trips")
+		return
+	}
+
+	// Return successful response
+	models.RespondWithJSON(w, http.StatusOK, response)
+}
+
+// GetTripDetails handles GET /api/trips/{id}
+// Returns detailed information about a specific trip
+// Path parameter: id (trip ID)
+func (h *TripHandler) GetTripDetails(w http.ResponseWriter, r *http.Request) {
+	// Only allow GET method
+	if r.Method != http.MethodGet {
+		models.RespondWithError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Method not allowed", nil)
+		return
+	}
+
+	// Extract fleet_id from JWT claims (for authorization)
+	_, err := middleware.GetFleetID(r)
+	if err != nil {
+		models.RespondWithError(w, http.StatusUnauthorized, "unauthorized", "Authentication required", nil)
 		return
 	}
 
@@ -120,6 +164,13 @@ func (h *TripHandler) HandleTripDetails(w http.ResponseWriter, r *http.Request) 
 
 	// Return successful response
 	models.RespondWithJSON(w, http.StatusOK, details)
+}
+
+// HandleTripDetails handles GET /api/trips/{id}
+// Path parameter: id (trip ID)
+// DEPRECATED: Use GetTripDetails instead
+func (h *TripHandler) HandleTripDetails(w http.ResponseWriter, r *http.Request) {
+	h.GetTripDetails(w, r)
 }
 
 // HandleRecentTrips handles GET /api/trips/recent

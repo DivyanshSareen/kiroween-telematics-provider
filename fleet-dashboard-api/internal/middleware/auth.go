@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
-	"fleet-dashboard-api/internal/client"
 	"fleet-dashboard-api/internal/models"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
 // contextKey is a custom type for context keys to avoid collisions
@@ -22,18 +24,18 @@ const (
 type UserContext struct {
 	UserID  string `json:"user_id"`
 	Role    string `json:"role"`
-	FleetID string `json:"fleet_id"`
+	FleetID int64  `json:"fleet_id"`
 }
 
 // AuthMiddleware provides authentication and authorization functionality
 type AuthMiddleware struct {
-	authClient *client.AuthClient
+	jwtSecret []byte
 }
 
 // NewAuthMiddleware creates a new authentication middleware
-func NewAuthMiddleware(authServiceURL string) *AuthMiddleware {
+func NewAuthMiddleware(jwtSecret string) *AuthMiddleware {
 	return &AuthMiddleware{
-		authClient: client.NewAuthClient(authServiceURL),
+		jwtSecret: []byte(jwtSecret),
 	}
 }
 
@@ -82,7 +84,7 @@ func (m *AuthMiddleware) RequireFleetManager(next http.Handler) http.Handler {
 
 		// Check if user has fleet manager role
 		if userContext.Role != "fleet_manager" {
-			m.writeErrorResponse(w, http.StatusForbidden, "INSUFFICIENT_PERMISSIONS", "Insufficient permissions", "Fleet manager role required")
+			m.writeErrorResponse(w, http.StatusForbidden, "INSUFFICIENT_PERMISSIONS", "Fleet manager role required", "")
 			return
 		}
 
@@ -101,10 +103,10 @@ func (m *AuthMiddleware) ExtractUserContext(r *http.Request) (*UserContext, erro
 }
 
 // GetFleetID extracts fleet ID from request context
-func GetFleetID(r *http.Request) (string, error) {
+func GetFleetID(r *http.Request) (int64, error) {
 	userContext, ok := r.Context().Value(UserContextKey).(*UserContext)
 	if !ok {
-		return "", fmt.Errorf("user context not found in request")
+		return 0, fmt.Errorf("user context not found in request")
 	}
 	return userContext.FleetID, nil
 }
@@ -130,33 +132,80 @@ func (m *AuthMiddleware) extractTokenFromHeader(r *http.Request) (string, error)
 	return token, nil
 }
 
+// SupabaseClaims represents Supabase JWT token claims
+type SupabaseClaims struct {
+	jwt.RegisteredClaims
+	Role         string                 `json:"role"`
+	UserID       string                 `json:"sub"`
+	AppMetadata  map[string]interface{} `json:"app_metadata,omitempty"`
+	UserMetadata map[string]interface{} `json:"user_metadata,omitempty"`
+}
+
 // TokenClaims represents JWT token claims
 type TokenClaims struct {
 	UserID  string `json:"user_id"`
 	Role    string `json:"role"`
-	FleetID string `json:"fleet_id"`
+	FleetID int64  `json:"fleet_id"`
 }
 
-// validateToken validates JWT token and extracts claims using the auth service
-func (m *AuthMiddleware) validateToken(token string) (*TokenClaims, error) {
-	if token == "" {
+// validateToken validates JWT token locally and extracts claims
+func (m *AuthMiddleware) validateToken(tokenString string) (*TokenClaims, error) {
+	if tokenString == "" {
 		return nil, fmt.Errorf("empty token")
 	}
 
-	// Validate token with the fleet-auth-service
-	response, err := m.authClient.ValidateToken(token)
+	// Parse and validate the token
+	token, err := jwt.ParseWithClaims(tokenString, &SupabaseClaims{}, func(token *jwt.Token) (interface{}, error) {
+		// Verify signing method
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return m.jwtSecret, nil
+	})
+
 	if err != nil {
-		return nil, fmt.Errorf("token validation failed: %w", err)
+		return nil, fmt.Errorf("failed to parse token: %w", err)
 	}
 
-	if !response.Valid {
-		return nil, fmt.Errorf("invalid token: %s", response.Error)
+	if !token.Valid {
+		return nil, fmt.Errorf("invalid token")
+	}
+
+	// Extract claims
+	claims, ok := token.Claims.(*SupabaseClaims)
+	if !ok {
+		return nil, fmt.Errorf("failed to extract claims")
+	}
+
+	// Extract custom role from user_metadata (not the Supabase role)
+	customRole := ""
+	if claims.UserMetadata != nil {
+		if role, ok := claims.UserMetadata["role"].(string); ok {
+			customRole = role
+		}
+	}
+
+	// Extract fleet_id from user_metadata or app_metadata as string
+	fleetID := int64(0)
+	if claims.UserMetadata != nil {
+		if fidStr, ok := claims.UserMetadata["fleet_id"].(string); ok {
+			if parsed, err := strconv.ParseInt(fidStr, 10, 64); err == nil {
+				fleetID = parsed
+			}
+		}
+	}
+	if fleetID == 0 && claims.AppMetadata != nil {
+		if fidStr, ok := claims.AppMetadata["fleet_id"].(string); ok {
+			if parsed, err := strconv.ParseInt(fidStr, 10, 64); err == nil {
+				fleetID = parsed
+			}
+		}
 	}
 
 	return &TokenClaims{
-		UserID:  response.UserID,
-		Role:    response.Role,
-		FleetID: response.FleetID,
+		UserID:  claims.UserID,
+		Role:    customRole,
+		FleetID: fleetID,
 	}, nil
 }
 

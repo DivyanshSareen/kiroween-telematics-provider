@@ -18,6 +18,7 @@ type Config struct {
 	AllowedOrigins      []string
 	DefaultFleetID      int64
 	AuthServiceURL      string
+	JWTSecret           string
 }
 
 func Load() (*Config, error) {
@@ -33,6 +34,7 @@ func Load() (*Config, error) {
 		AllowedOrigins:      getEnvAsSlice("ALLOWED_ORIGINS", []string{"http://localhost:3000"}),
 		DefaultFleetID:      getEnvAsInt64("DEFAULT_FLEET_ID", 1),
 		AuthServiceURL:      getEnv("AUTH_SERVICE_URL", "http://localhost:8081"),
+		JWTSecret:           getEnv("JWT_SECRET", ""),
 	}
 
 	if err := cfg.Validate(); err != nil {
@@ -48,6 +50,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Port == "" {
 		return fmt.Errorf("PORT is required")
+	}
+	if c.JWTSecret == "" {
+		return fmt.Errorf("JWT_SECRET is required")
 	}
 	return nil
 }

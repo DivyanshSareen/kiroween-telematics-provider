@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"fleet-dashboard-api/internal/models"
 )
@@ -18,71 +17,139 @@ func NewDriverRepository(db *Database) *DriverRepository {
 	return &DriverRepository{db: db}
 }
 
-// GetDriverPerformanceMetrics returns performance metrics for all drivers in a fleet
-// Supports dynamic sorting by trip_count, distance, avg_speed, max_speed, or idle_time
-func (r *DriverRepository) GetDriverPerformanceMetrics(ctx context.Context, fleetID int64, startDate, endDate time.Time, sortBy, order string) ([]*models.DriverMetrics, error) {
-	// Validate sortBy parameter
-	validSortFields := map[string]string{
-		"trip_count": "trip_count",
-		"distance":   "total_distance_km",
-		"avg_speed":  "avg_speed_kmh",
-		"max_speed":  "max_speed_kmh",
-		"idle_time":  "total_idle_hours",
-	}
-
-	sortField, ok := validSortFields[sortBy]
-	if !ok {
-		sortField = "trip_count" // default sort
-	}
-
-	// Validate order parameter
-	if order != "asc" && order != "desc" {
-		order = "desc" // default order
-	}
-
-	query := fmt.Sprintf(`
+// ListDrivers returns a paginated list of drivers with their basic information
+// Filters by fleet_id to ensure data isolation
+func (r *DriverRepository) ListDrivers(ctx context.Context, fleetID int64, limit, offset int) ([]*models.Driver, int, error) {
+	// Query to get paginated drivers
+	query := `
 		SELECT 
-			d.id as driver_id,
-			d.name as driver_name,
-			COUNT(t.id) as trip_count,
-			COALESCE(SUM(t.distance_meters) / 1000.0, 0) as total_distance_km,
-			COALESCE(AVG(t.avg_speed_kmh), 0) as avg_speed_kmh,
-			COALESCE(MAX(t.max_speed_kmh), 0) as max_speed_kmh,
-			COALESCE(SUM(t.idle_time_seconds) / 3600.0, 0) as total_idle_hours
-		FROM drivers d
-		LEFT JOIN trips t ON d.id = t.driver_id AND t.end_time BETWEEN $2 AND $3
-		WHERE d.fleet_id = $1
-		GROUP BY d.id, d.name
-		ORDER BY %s %s
-	`, sortField, order)
+			u.id,
+			u.full_name,
+			u.phone_number,
+			u.vehicle_id,
+			u.is_active
+		FROM users u
+		WHERE u.fleet_id = $1 AND u.role = 'driver'
+		ORDER BY u.full_name
+		LIMIT $2 OFFSET $3
+	`
 
-	rows, err := r.db.Pool.Query(ctx, query, fleetID, startDate, endDate)
+	rows, err := r.db.Pool.Query(ctx, query, fleetID, limit, offset)
 	if err != nil {
-		return nil, err
+		return nil, 0, fmt.Errorf("failed to query drivers: %w", err)
 	}
 	defer rows.Close()
 
-	var metrics []*models.DriverMetrics
+	var drivers []*models.Driver
 	for rows.Next() {
-		var m models.DriverMetrics
+		var d models.Driver
 		err := rows.Scan(
-			&m.DriverID,
-			&m.DriverName,
-			&m.TripCount,
-			&m.TotalDistanceKm,
-			&m.AvgSpeedKmh,
-			&m.MaxSpeedKmh,
-			&m.TotalIdleHours,
+			&d.ID,
+			&d.Name,
+			&d.PhoneNumber,
+			&d.VehicleID,
+			&d.IsActive,
 		)
 		if err != nil {
-			return nil, err
+			return nil, 0, fmt.Errorf("failed to scan driver: %w", err)
 		}
-		metrics = append(metrics, &m)
+		drivers = append(drivers, &d)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, err
+		return nil, 0, fmt.Errorf("error iterating drivers: %w", err)
 	}
 
-	return metrics, nil
+	// Get total count for pagination metadata
+	var totalCount int
+	countQuery := `SELECT COUNT(*) FROM users WHERE fleet_id = $1 AND role = 'driver'`
+	err = r.db.Pool.QueryRow(ctx, countQuery, fleetID).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to count drivers: %w", err)
+	}
+
+	return drivers, totalCount, nil
+}
+
+// GetDriverByID returns detailed information about a specific driver
+// Filters by fleet_id to ensure data isolation
+func (r *DriverRepository) GetDriverByID(ctx context.Context, driverID string, fleetID int64) (*models.Driver, error) {
+	query := `
+		SELECT 
+			u.id,
+			u.full_name,
+			u.phone_number,
+			u.vehicle_id,
+			u.is_active
+		FROM users u
+		WHERE u.id = $1 AND u.fleet_id = $2 AND u.role = 'driver'
+	`
+
+	var d models.Driver
+	err := r.db.Pool.QueryRow(ctx, query, driverID, fleetID).Scan(
+		&d.ID,
+		&d.Name,
+		&d.PhoneNumber,
+		&d.VehicleID,
+		&d.IsActive,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get driver: %w", err)
+	}
+
+	return &d, nil
+}
+
+// GetDriverTripCount returns the total number of trips for a driver
+func (r *DriverRepository) GetDriverTripCount(ctx context.Context, driverID string) (int, error) {
+	var count int
+	query := `SELECT COUNT(*) FROM trips WHERE user_id = $1`
+
+	err := r.db.Pool.QueryRow(ctx, query, driverID).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("failed to count driver trips: %w", err)
+	}
+
+	return count, nil
+}
+
+// GetDriverLastLocation returns the most recent GPS location for a driver
+func (r *DriverRepository) GetDriverLastLocation(ctx context.Context, driverID string) (*models.GPSPoint, error) {
+	query := `
+		SELECT 
+			latitude,
+			longitude,
+			timestamp
+		FROM gps_pings
+		WHERE user_id = $1
+		ORDER BY timestamp DESC
+		LIMIT 1
+	`
+
+	var gps models.GPSPoint
+	err := r.db.Pool.QueryRow(ctx, query, driverID).Scan(
+		&gps.Latitude,
+		&gps.Longitude,
+		&gps.Timestamp,
+	)
+	if err != nil {
+		// Return nil if no GPS data exists (not an error)
+		return nil, nil
+	}
+
+	return &gps, nil
+}
+
+// GetVehicleName returns the name of a vehicle by its ID
+func (r *DriverRepository) GetVehicleName(ctx context.Context, vehicleID int64) (*string, error) {
+	var name string
+	query := `SELECT name FROM vehicles WHERE id = $1`
+
+	err := r.db.Pool.QueryRow(ctx, query, vehicleID).Scan(&name)
+	if err != nil {
+		// Return nil if vehicle not found (not an error)
+		return nil, nil
+	}
+
+	return &name, nil
 }

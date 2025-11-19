@@ -2,22 +2,30 @@ openapi: 3.0.3
 info:
   title: Fleet Dashboard API
   description: |
-    RESTful API service for fleet management dashboards, providing endpoints for vehicle monitoring, 
-    trip analytics, and driver performance tracking.
+    RESTful API service for fleet management dashboards, providing endpoints for driver management,
+    vehicle monitoring, trip tracking, and GPS location tracking.
+    
+    ## Authentication
+    All endpoints except `/health` require JWT authentication with `fleet_manager` role.
+    Include the JWT token in the Authorization header:
+    ```
+    Authorization: Bearer <jwt_token>
+    ```
     
     ## Features
-    - Real-time fleet overview and statistics
-    - Vehicle tracking and trip history
-    - Trip analytics with date range filtering
-    - Driver performance metrics and rankings
-    - GPS route data for detailed trip analysis
+    - Paginated driver and vehicle lists
+    - Detailed driver and vehicle information with aggregate metrics
+    - Trip history with GPS route data
+    - Real-time GPS tracking for drivers over date ranges
+    - Fleet data isolation by fleet_id from JWT claims
     
     ## Response Format Standards
     - All timestamps are in ISO 8601 format with UTC timezone
     - Distances are in kilometers with 2 decimal places
     - Speeds are in kilometers per hour with 1 decimal place
-    - Durations are in minutes or hours as specified in the field name
-  version: 1.0.0
+    - Durations are in minutes as specified in the field name
+    - Pagination is supported on all list endpoints (page size: 1-100)
+  version: 2.0.0
   contact:
     name: API Support
     email: support@example.com
@@ -31,14 +39,17 @@ servers:
 tags:
   - name: Health
     description: Health check endpoints
-  - name: Fleet
-    description: Fleet-level statistics and overview
+  - name: Drivers
+    description: Driver management and tracking
   - name: Vehicles
     description: Vehicle information and management
   - name: Trips
-    description: Trip data and analytics
-  - name: Drivers
-    description: Driver performance metrics
+    description: Trip data and route tracking
+  - name: GPS
+    description: GPS location tracking
+
+security:
+  - BearerAuth: []
 
 paths:
   /health:
@@ -48,6 +59,7 @@ paths:
       summary: Health check
       description: Check API and database connectivity status
       operationId: getHealth
+      security: []  # No authentication required
       responses:
         '200':
           description: Service is healthy
@@ -60,26 +72,64 @@ paths:
                 database: connected
                 timestamp: '2024-01-15T12:00:00Z'
 
-  /api/fleet/overview:
+  /api/drivers:
     get:
       tags:
-        - Fleet
-      summary: Get fleet overview
-      description: Get high-level fleet statistics and metrics for a specified time range
-      operationId: getFleetOverview
+        - Drivers
+      summary: List drivers
+      description: |
+        Get paginated list of all drivers in the authenticated fleet manager's fleet.
+        Returns basic driver information including assigned vehicle and active status.
+      operationId: listDrivers
       parameters:
-        - $ref: '#/components/parameters/FleetIdRequired'
-        - $ref: '#/components/parameters/StartDate'
-        - $ref: '#/components/parameters/EndDate'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
       responses:
         '200':
-          description: Fleet overview retrieved successfully
+          description: Driver list retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FleetOverview'
+                $ref: '#/components/schemas/DriverListResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/drivers/{id}:
+    get:
+      tags:
+        - Drivers
+      summary: Get driver details
+      description: |
+        Get detailed information about a specific driver including aggregate metrics,
+        assigned vehicle information, and last known GPS location.
+      operationId: getDriverDetails
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Driver ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Driver details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -88,10 +138,11 @@ paths:
       tags:
         - Vehicles
       summary: List vehicles
-      description: Get paginated list of all vehicles in the fleet
+      description: |
+        Get paginated list of all vehicles in the authenticated fleet manager's fleet.
+        Returns vehicle specifications and assigned driver information.
       operationId: listVehicles
       parameters:
-        - $ref: '#/components/parameters/FleetIdRequired'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -103,6 +154,10 @@ paths:
                 $ref: '#/components/schemas/VehicleListResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -111,7 +166,9 @@ paths:
       tags:
         - Vehicles
       summary: Get vehicle details
-      description: Get detailed information about a specific vehicle including trip history
+      description: |
+        Get detailed information about a specific vehicle including assigned driver,
+        aggregate trip metrics, and last known GPS location.
       operationId: getVehicleDetails
       parameters:
         - name: id
@@ -121,83 +178,47 @@ paths:
           schema:
             type: integer
             format: int64
-        - $ref: '#/components/parameters/StartDate'
-        - $ref: '#/components/parameters/EndDate'
       responses:
         '200':
           description: Vehicle details retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/VehicleDetailsResponse'
+                $ref: '#/components/schemas/VehicleDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /api/trips/analytics:
+  /api/trips:
     get:
       tags:
         - Trips
-      summary: Get trip analytics
-      description: Get aggregated trip statistics and metrics for the fleet
-      operationId: getTripAnalytics
+      summary: List trips
+      description: |
+        Get paginated list of trips for the authenticated fleet manager's fleet.
+        Trips are sorted by start time in descending order (most recent first).
+      operationId: listTrips
       parameters:
-        - $ref: '#/components/parameters/FleetIdRequired'
-        - $ref: '#/components/parameters/StartDate'
-        - $ref: '#/components/parameters/EndDate'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
       responses:
         '200':
-          description: Trip analytics retrieved successfully
+          description: Trip list retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TripAnalytics'
+                $ref: '#/components/schemas/TripListResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/trips/recent:
-    get:
-      tags:
-        - Trips
-      summary: Get recent trips
-      description: Get a list of recent completed trips with optional filtering by vehicle or driver
-      operationId: getRecentTrips
-      parameters:
-        - $ref: '#/components/parameters/FleetIdRequired'
-        - name: limit
-          in: query
-          description: Number of trips to return
-          schema:
-            type: integer
-            default: 50
-            minimum: 1
-            maximum: 100
-        - name: vehicle_id
-          in: query
-          description: Filter by specific vehicle
-          schema:
-            type: integer
-            format: int64
-        - name: driver_id
-          in: query
-          description: Filter by specific driver
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '200':
-          description: Recent trips retrieved successfully
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/TripSummary'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -206,7 +227,9 @@ paths:
       tags:
         - Trips
       summary: Get trip details
-      description: Get detailed information about a specific trip including the complete GPS route
+      description: |
+        Get complete information about a specific trip including all metrics,
+        vehicle and driver information, and the complete GPS route as a polyline.
       operationId: getTripDetails
       parameters:
         - name: id
@@ -222,98 +245,98 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TripDetails'
+                $ref: '#/components/schemas/TripDetailsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /api/drivers/performance:
+  /api/drivers/{id}/gps-tracking:
     get:
       tags:
-        - Drivers
-      summary: Get driver performance
-      description: Get performance metrics for all drivers in the fleet with sorting options
-      operationId: getDriverPerformance
+        - GPS
+      summary: Get driver GPS tracking
+      description: |
+        Get GPS tracking data for a specific driver over a date range (maximum 5 days).
+        Returns individual GPS pings ordered chronologically with driver and vehicle information.
+      operationId: getDriverGPSTracking
       parameters:
-        - $ref: '#/components/parameters/FleetIdRequired'
-        - $ref: '#/components/parameters/StartDate'
-        - $ref: '#/components/parameters/EndDate'
-        - name: sort_by
-          in: query
-          description: Sort field
+        - name: id
+          in: path
+          required: true
+          description: Driver ID (UUID)
           schema:
             type: string
-            enum: [trip_count, distance, avg_speed, max_speed, idle_time]
-            default: trip_count
-        - name: order
+            format: uuid
+        - name: start_date
           in: query
-          description: Sort order
+          required: true
+          description: Start date in ISO 8601 format
           schema:
             type: string
-            enum: [asc, desc]
-            default: desc
+            format: date-time
+          example: '2024-01-15T00:00:00Z'
+        - name: end_date
+          in: query
+          required: true
+          description: End date in ISO 8601 format (must be after start_date, max 5 days range)
+          schema:
+            type: string
+            format: date-time
+          example: '2024-01-20T23:59:59Z'
       responses:
         '200':
-          description: Driver performance metrics retrieved successfully
+          description: GPS tracking data retrieved successfully
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/DriverPerformance'
+                $ref: '#/components/schemas/GPSTrackingResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token obtained from the Fleet Auth Service.
+        The token must contain claims for user_id, role (must be "fleet_manager"), and fleet_id.
+
   parameters:
-    FleetIdRequired:
-      name: fleet_id
-      in: query
-      required: true
-      description: Fleet identifier
-      schema:
-        type: integer
-        format: int64
-    
-    StartDate:
-      name: start_date
-      in: query
-      description: Start date in ISO 8601 format (defaults to 30 days ago)
-      schema:
-        type: string
-        format: date-time
-      example: '2024-01-01T00:00:00Z'
-    
-    EndDate:
-      name: end_date
-      in: query
-      description: End date in ISO 8601 format (defaults to now)
-      schema:
-        type: string
-        format: date-time
-      example: '2024-01-31T23:59:59Z'
-    
     Page:
       name: page
       in: query
-      description: Page number
+      description: Page number (starts at 1)
       schema:
         type: integer
         default: 1
         minimum: 1
+      example: 1
     
     PageSize:
       name: page_size
       in: query
-      description: Items per page
+      description: Number of items per page (1-100)
       schema:
         type: integer
         default: 20
         minimum: 1
         maximum: 100
+      example: 20
 
   schemas:
     HealthResponse:
@@ -333,88 +356,138 @@ components:
           type: string
           format: date-time
 
-    FleetOverview:
+    Driver:
       type: object
       required:
-        - total_vehicles
-        - active_vehicles
-        - inactive_vehicles
-        - active_drivers
-        - total_trips
-        - time_range
+        - id
+        - name
+        - phone_number
+        - is_active
       properties:
-        total_vehicles:
+        id:
+          type: string
+          format: uuid
+          description: Driver unique identifier
+          example: 550e8400-e29b-41d4-a716-446655440000
+        name:
+          type: string
+          description: Driver full name
+          example: John Doe
+        phone_number:
+          type: string
+          description: Driver contact phone number
+          example: +1-555-0123
+        vehicle_id:
           type: integer
-          description: Total number of vehicles in the fleet
-          example: 50
-        active_vehicles:
+          format: int64
+          nullable: true
+          description: ID of assigned vehicle (null if no vehicle assigned)
+          example: 1
+        is_active:
+          type: boolean
+          description: Whether the driver is currently active
+          example: true
+
+    DriverListResponse:
+      type: object
+      required:
+        - drivers
+        - pagination
+      properties:
+        drivers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Driver'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    DriverDetails:
+      type: object
+      required:
+        - id
+        - name
+        - phone_number
+        - is_active
+        - total_trips
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Driver unique identifier
+          example: 550e8400-e29b-41d4-a716-446655440000
+        name:
+          type: string
+          description: Driver full name
+          example: John Doe
+        phone_number:
+          type: string
+          description: Driver contact phone number
+          example: +1-555-0123
+        vehicle_id:
           type: integer
-          description: Number of vehicles with recent activity
-          example: 42
-        inactive_vehicles:
-          type: integer
-          description: Number of vehicles without recent activity
-          example: 8
-        active_drivers:
-          type: integer
-          description: Number of drivers with recent trips
-          example: 38
+          format: int64
+          nullable: true
+          description: ID of assigned vehicle (null if no vehicle assigned)
+          example: 1
+        vehicle_name:
+          type: string
+          nullable: true
+          description: Name of assigned vehicle (null if no vehicle assigned)
+          example: Truck-001
+        is_active:
+          type: boolean
+          description: Whether the driver is currently active
+          example: true
         total_trips:
           type: integer
-          description: Total number of trips in the time range
-          example: 1250
-        time_range:
-          $ref: '#/components/schemas/TimeRange'
-
-    TimeRange:
-      type: object
-      required:
-        - start_date
-        - end_date
-      properties:
-        start_date:
-          type: string
-          format: date-time
-          example: '2024-01-01T00:00:00Z'
-        end_date:
-          type: string
-          format: date-time
-          example: '2024-01-31T23:59:59Z'
+          description: Total number of trips completed by this driver
+          example: 45
+        last_location:
+          allOf:
+            - $ref: '#/components/schemas/GPSPoint'
+          nullable: true
+          description: Last known GPS location (null if no GPS data)
 
     Vehicle:
       type: object
       required:
         - id
         - name
+        - vin
+        - make
+        - model
+        - year
       properties:
         id:
           type: integer
           format: int64
+          description: Vehicle unique identifier
           example: 1
         name:
           type: string
+          description: Vehicle display name
           example: Truck-001
+        vin:
+          type: string
+          description: Vehicle Identification Number
+          example: 1FTFW1E84MFA12345
         make:
           type: string
+          description: Vehicle manufacturer
           example: Ford
         model:
           type: string
+          description: Vehicle model
           example: F-150
         year:
           type: integer
+          description: Vehicle year
           example: 2022
-        vin:
-          type: string
-          example: 1FTFW1E84MFA12345
         driver_name:
           type: string
           nullable: true
+          description: Name of assigned driver (null if no driver assigned)
           example: John Doe
-        last_trip_time:
-          type: string
-          format: date-time
-          nullable: true
-          example: '2024-01-15T14:30:00Z'
 
     VehicleListResponse:
       type: object
@@ -429,43 +502,67 @@ components:
         pagination:
           $ref: '#/components/schemas/Pagination'
 
-    Pagination:
+    VehicleDetails:
       type: object
       required:
-        - page
-        - page_size
-        - total_items
-        - total_pages
-      properties:
-        page:
-          type: integer
-          example: 1
-        page_size:
-          type: integer
-          example: 20
-        total_items:
-          type: integer
-          example: 50
-        total_pages:
-          type: integer
-          example: 3
-
-    VehicleDetailsResponse:
-      type: object
-      required:
-        - vehicle
-        - trip_history
+        - id
+        - name
+        - vin
+        - make
+        - model
+        - year
         - total_trips
       properties:
-        vehicle:
-          $ref: '#/components/schemas/Vehicle'
-        trip_history:
-          type: array
-          items:
-            $ref: '#/components/schemas/TripSummary'
+        id:
+          type: integer
+          format: int64
+          description: Vehicle unique identifier
+          example: 1
+        name:
+          type: string
+          description: Vehicle display name
+          example: Truck-001
+        vin:
+          type: string
+          description: Vehicle Identification Number
+          example: 1FTFW1E84MFA12345
+        make:
+          type: string
+          description: Vehicle manufacturer
+          example: Ford
+        model:
+          type: string
+          description: Vehicle model
+          example: F-150
+        year:
+          type: integer
+          description: Vehicle year
+          example: 2022
+        driver_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: ID of assigned driver (null if no driver assigned)
+          example: 550e8400-e29b-41d4-a716-446655440000
+        driver_name:
+          type: string
+          nullable: true
+          description: Name of assigned driver (null if no driver assigned)
+          example: John Doe
+        driver_phone:
+          type: string
+          nullable: true
+          description: Phone number of assigned driver (null if no driver assigned)
+          example: +1-555-0123
         total_trips:
           type: integer
+          description: Total number of trips completed by this vehicle
           example: 45
+        last_location:
+          allOf:
+            - $ref: '#/components/schemas/GPSPoint'
+          nullable: true
+          description: Last known GPS location (null if no GPS data)
 
     TripSummary:
       type: object
@@ -481,80 +578,51 @@ components:
         id:
           type: integer
           format: int64
+          description: Trip unique identifier
           example: 123
         vehicle_name:
           type: string
+          description: Name of vehicle used for trip
           example: Truck-001
         driver_name:
           type: string
+          description: Name of driver who completed trip
           example: John Doe
         start_time:
           type: string
           format: date-time
+          description: Trip start timestamp
           example: '2024-01-15T08:00:00Z'
         end_time:
           type: string
           format: date-time
+          description: Trip end timestamp
           example: '2024-01-15T10:30:00Z'
         duration_minutes:
           type: number
           format: float
+          description: Trip duration in minutes
           example: 150.0
         distance_km:
           type: number
           format: float
+          description: Total distance traveled in kilometers
           example: 85.5
 
-    TripAnalytics:
+    TripListResponse:
       type: object
       required:
-        - total_distance_km
-        - total_duration_hours
-        - average_distance_km
-        - average_duration_minutes
-        - average_speed_kmh
-        - total_idle_time_hours
-        - trip_count
-        - time_range
+        - trips
+        - pagination
       properties:
-        total_distance_km:
-          type: number
-          format: float
-          description: Total distance traveled across all trips
-          example: 12500.50
-        total_duration_hours:
-          type: number
-          format: float
-          description: Total duration of all trips in hours
-          example: 850.25
-        average_distance_km:
-          type: number
-          format: float
-          description: Average distance per trip
-          example: 45.30
-        average_duration_minutes:
-          type: number
-          format: float
-          description: Average trip duration in minutes
-          example: 65.5
-        average_speed_kmh:
-          type: number
-          format: float
-          description: Average speed across all trips
-          example: 42.8
-        total_idle_time_hours:
-          type: number
-          format: float
-          description: Total idle time in hours
-          example: 125.5
-        trip_count:
-          type: integer
-          description: Number of trips in the analytics
-          example: 1250
-        time_range:
-          $ref: '#/components/schemas/TimeRange'
+        trips:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripSummary'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
 
-    TripDetails:
+    TripDetailsResponse:
       type: object
       required:
         - id
@@ -569,63 +637,129 @@ components:
         - max_speed_kmh
         - avg_speed_kmh
         - idle_time_minutes
-        - start_location
-        - end_location
         - route
       properties:
         id:
           type: integer
           format: int64
+          description: Trip unique identifier
           example: 123
         vehicle_id:
           type: integer
           format: int64
+          description: Vehicle ID
           example: 1
         vehicle_name:
           type: string
+          description: Vehicle name
           example: Truck-001
         driver_id:
-          type: integer
-          format: int64
-          example: 5
+          type: string
+          format: uuid
+          description: Driver ID
+          example: 550e8400-e29b-41d4-a716-446655440000
         driver_name:
           type: string
+          description: Driver name
           example: John Doe
         start_time:
           type: string
           format: date-time
+          description: Trip start timestamp
           example: '2024-01-15T08:00:00Z'
         end_time:
           type: string
           format: date-time
+          description: Trip end timestamp
           example: '2024-01-15T10:30:00Z'
         duration_minutes:
           type: number
           format: float
+          description: Trip duration in minutes
           example: 150.0
         distance_km:
           type: number
           format: float
+          description: Total distance traveled in kilometers
           example: 85.5
         max_speed_kmh:
           type: number
           format: float
+          description: Maximum speed reached during trip
           example: 95.2
         avg_speed_kmh:
           type: number
           format: float
+          description: Average speed during trip
           example: 34.2
         idle_time_minutes:
           type: number
           format: float
+          description: Total idle time in minutes
           example: 15.5
         start_location:
-          $ref: '#/components/schemas/GPSPoint'
+          allOf:
+            - $ref: '#/components/schemas/Coordinate'
+          nullable: true
+          description: Trip start location coordinates
         end_location:
-          $ref: '#/components/schemas/GPSPoint'
+          allOf:
+            - $ref: '#/components/schemas/Coordinate'
+          nullable: true
+          description: Trip end location coordinates
         route:
           type: array
-          description: Complete GPS route with timestamps
+          description: Complete GPS route as array of coordinates
+          items:
+            $ref: '#/components/schemas/Coordinate'
+
+    GPSTrackingResponse:
+      type: object
+      required:
+        - driver_id
+        - driver_name
+        - driver_phone
+        - start_date
+        - end_date
+        - gps_points
+      properties:
+        driver_id:
+          type: string
+          format: uuid
+          description: Driver unique identifier
+          example: 550e8400-e29b-41d4-a716-446655440000
+        driver_name:
+          type: string
+          description: Driver full name
+          example: John Doe
+        driver_phone:
+          type: string
+          description: Driver contact phone number
+          example: +1-555-0123
+        vehicle_id:
+          type: integer
+          format: int64
+          nullable: true
+          description: ID of assigned vehicle (null if no vehicle assigned)
+          example: 1
+        vehicle_name:
+          type: string
+          nullable: true
+          description: Name of assigned vehicle (null if no vehicle assigned)
+          example: Truck-001
+        start_date:
+          type: string
+          format: date-time
+          description: Start of requested date range
+          example: '2024-01-15T00:00:00Z'
+        end_date:
+          type: string
+          format: date-time
+          description: End of requested date range
+          example: '2024-01-20T23:59:59Z'
+        gps_points:
+          type: array
+          description: GPS pings ordered chronologically
           items:
             $ref: '#/components/schemas/GPSPoint'
 
@@ -639,107 +773,149 @@ components:
         latitude:
           type: number
           format: double
+          description: Latitude coordinate
           example: 40.7128
         longitude:
           type: number
           format: double
+          description: Longitude coordinate
           example: -74.0060
         timestamp:
           type: string
           format: date-time
+          description: Timestamp when GPS point was recorded
           example: '2024-01-15T08:00:00Z'
 
-    DriverPerformance:
+    Coordinate:
       type: object
       required:
-        - driver_id
-        - driver_name
-        - trip_count
-        - total_distance_km
-        - avg_speed_kmh
-        - max_speed_kmh
-        - total_idle_hours
+        - latitude
+        - longitude
       properties:
-        driver_id:
+        latitude:
+          type: number
+          format: double
+          description: Latitude coordinate
+          example: 40.7128
+        longitude:
+          type: number
+          format: double
+          description: Longitude coordinate
+          example: -74.0060
+
+    Pagination:
+      type: object
+      required:
+        - page
+        - page_size
+        - total_items
+        - total_pages
+      properties:
+        page:
           type: integer
-          format: int64
-          example: 5
-        driver_name:
-          type: string
-          example: John Doe
-        trip_count:
+          description: Current page number
+          example: 1
+        page_size:
           type: integer
-          description: Number of trips completed
-          example: 45
-        total_distance_km:
-          type: number
-          format: float
-          description: Total distance traveled
-          example: 2150.5
-        avg_speed_kmh:
-          type: number
-          format: float
-          description: Average speed across all trips
-          example: 42.3
-        max_speed_kmh:
-          type: number
-          format: float
-          description: Maximum speed recorded
-          example: 98.5
-        total_idle_hours:
-          type: number
-          format: float
-          description: Total idle time in hours
-          example: 12.5
+          description: Number of items per page
+          example: 20
+        total_items:
+          type: integer
+          description: Total number of items across all pages
+          example: 50
+        total_pages:
+          type: integer
+          description: Total number of pages
+          example: 3
 
     ErrorResponse:
       type: object
       required:
         - error
-        - message
       properties:
         error:
           type: string
-          description: Error code
-          example: invalid_parameters
-        message:
-          type: string
           description: Human-readable error message
-          example: End date must be after start date
-        details:
-          type: object
-          description: Additional error details
-          additionalProperties: true
+          example: Invalid page size. Must be between 1 and 100
 
   responses:
     BadRequest:
-      description: Invalid parameters or validation errors
+      description: Invalid request parameters or validation errors
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
-          example:
-            error: invalid_parameters
-            message: End date must be after start date
-            details:
-              end_date: Must be greater than or equal to start_date
+          examples:
+            invalid_pagination:
+              summary: Invalid pagination parameters
+              value:
+                error: Invalid page size. Must be between 1 and 100
+            invalid_date_range:
+              summary: Invalid date range
+              value:
+                error: End date must be after start date
+            date_range_too_large:
+              summary: Date range exceeds maximum
+              value:
+                error: Date range exceeds maximum allowed range of 5 days
+
+    Unauthorized:
+      description: Missing or invalid authentication token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            missing_token:
+              summary: Missing authorization header
+              value:
+                error: Authorization header required
+            invalid_token:
+              summary: Invalid JWT token
+              value:
+                error: Invalid or expired JWT token
+
+    Forbidden:
+      description: Insufficient permissions to access resource
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            wrong_role:
+              summary: User does not have fleet_manager role
+              value:
+                error: Fleet manager role required
+            wrong_fleet:
+              summary: Resource belongs to different fleet
+              value:
+                error: Access denied to resource from different fleet
 
     NotFound:
-      description: Requested resource doesn't exist
+      description: Requested resource does not exist or belongs to different fleet
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
-          example:
-            error: not_found
-            message: Vehicle with ID 999 not found
+          examples:
+            driver_not_found:
+              summary: Driver not found
+              value:
+                error: Driver not found
+            vehicle_not_found:
+              summary: Vehicle not found
+              value:
+                error: Vehicle not found
+            trip_not_found:
+              summary: Trip not found
+              value:
+                error: Trip not found
 
     InternalError:
-      description: Server-side error occurred
+      description: Internal server error
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
           example:
-            error: internal_error
-            message: An unexpected error occurred
+            error: An unexpected error occurred

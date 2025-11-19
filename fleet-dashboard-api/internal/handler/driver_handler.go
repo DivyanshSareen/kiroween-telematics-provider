@@ -1,10 +1,13 @@
 package handler
 
 import (
+	"database/sql"
+	"errors"
 	"net/http"
 	"strconv"
-	"time"
+	"strings"
 
+	"fleet-dashboard-api/internal/middleware"
 	"fleet-dashboard-api/internal/models"
 	"fleet-dashboard-api/internal/service"
 )
@@ -21,72 +24,102 @@ func NewDriverHandler(driverService *service.DriverService) *DriverHandler {
 	}
 }
 
-// HandleDriverPerformance handles GET /api/drivers/performance
-// Query parameters: fleet_id (required), start_date (optional), end_date (optional), sort_by (optional), order (optional)
-func (h *DriverHandler) HandleDriverPerformance(w http.ResponseWriter, r *http.Request) {
+// ListDrivers handles GET /api/drivers
+// Returns a paginated list of drivers with their basic information
+func (h *DriverHandler) ListDrivers(w http.ResponseWriter, r *http.Request) {
 	// Only allow GET method
 	if r.Method != http.MethodGet {
 		models.RespondWithError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Method not allowed", nil)
 		return
 	}
 
-	// Parse fleet_id (required)
-	fleetIDStr := r.URL.Query().Get("fleet_id")
-	if fleetIDStr == "" {
-		models.RespondWithBadRequest(w, "fleet_id is required", nil)
-		return
-	}
-
-	fleetID, err := strconv.ParseInt(fleetIDStr, 10, 64)
+	// Extract fleet_id from authenticated user context
+	fleetID, err := middleware.GetFleetID(r)
 	if err != nil {
-		models.RespondWithBadRequest(w, "Invalid fleet_id: must be a valid integer", nil)
+		models.RespondWithError(w, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
 		return
 	}
 
-	// Parse start_date (optional)
-	var startDate time.Time
-	startDateStr := r.URL.Query().Get("start_date")
-	if startDateStr != "" {
-		startDate, err = time.Parse(time.RFC3339, startDateStr)
-		if err != nil {
-			models.RespondWithBadRequest(w, "Invalid start_date: must be in ISO 8601 format", nil)
+	// Parse pagination parameters with defaults
+	page := 1
+	pageSize := 20
+
+	if pageStr := r.URL.Query().Get("page"); pageStr != "" {
+		page, err = strconv.Atoi(pageStr)
+		if err != nil || page < 1 {
+			models.RespondWithBadRequest(w, "Invalid page parameter: must be a positive integer", nil)
 			return
 		}
 	}
 
-	// Parse end_date (optional)
-	var endDate time.Time
-	endDateStr := r.URL.Query().Get("end_date")
-	if endDateStr != "" {
-		endDate, err = time.Parse(time.RFC3339, endDateStr)
-		if err != nil {
-			models.RespondWithBadRequest(w, "Invalid end_date: must be in ISO 8601 format", nil)
+	if pageSizeStr := r.URL.Query().Get("page_size"); pageSizeStr != "" {
+		pageSize, err = strconv.Atoi(pageSizeStr)
+		if err != nil || pageSize < 1 {
+			models.RespondWithBadRequest(w, "Invalid page_size parameter: must be a positive integer", nil)
 			return
 		}
 	}
-
-	// Parse sort_by (optional)
-	sortBy := r.URL.Query().Get("sort_by")
-	// Validation will be done in service layer
-
-	// Parse order (optional)
-	order := r.URL.Query().Get("order")
-	// Validation will be done in service layer
 
 	// Call service layer
-	performance, err := h.driverService.GetDriverPerformance(r.Context(), fleetID, startDate, endDate, sortBy, order)
+	response, err := h.driverService.ListDrivers(r.Context(), fleetID, page, pageSize)
 	if err != nil {
 		// Check if it's a validation error
-		if err.Error() == "end_date must be greater than or equal to start_date" ||
-			err.Error() == "invalid sort_by parameter: must be one of trip_count, distance, avg_speed, max_speed, idle_time" ||
-			err.Error() == "invalid order parameter: must be asc or desc" {
+		if strings.Contains(err.Error(), "page_size must be between") ||
+			strings.Contains(err.Error(), "page must be at least") {
 			models.RespondWithBadRequest(w, err.Error(), nil)
 			return
 		}
-		models.RespondWithInternalError(w, "Failed to retrieve driver performance")
+		models.RespondWithInternalError(w, "Failed to retrieve drivers")
 		return
 	}
 
 	// Return successful response
-	models.RespondWithJSON(w, http.StatusOK, performance)
+	models.RespondWithJSON(w, http.StatusOK, response)
+}
+
+// GetDriverDetails handles GET /api/drivers/{id}
+// Returns detailed information about a specific driver
+func (h *DriverHandler) GetDriverDetails(w http.ResponseWriter, r *http.Request) {
+	// Only allow GET method
+	if r.Method != http.MethodGet {
+		models.RespondWithError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Method not allowed", nil)
+		return
+	}
+
+	// Extract fleet_id from authenticated user context
+	fleetID, err := middleware.GetFleetID(r)
+	if err != nil {
+		models.RespondWithError(w, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required", nil)
+		return
+	}
+
+	// Extract driver ID from URL path
+	// Expected format: /api/drivers/{id}
+	path := r.URL.Path
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	if len(parts) < 3 {
+		models.RespondWithBadRequest(w, "Driver ID is required", nil)
+		return
+	}
+	driverID := parts[2]
+
+	if driverID == "" {
+		models.RespondWithBadRequest(w, "Driver ID is required", nil)
+		return
+	}
+
+	// Call service layer
+	details, err := h.driverService.GetDriverDetails(r.Context(), driverID, fleetID)
+	if err != nil {
+		// Check if it's a not found error
+		if errors.Is(err, sql.ErrNoRows) || strings.Contains(err.Error(), "not found") {
+			models.RespondWithNotFound(w, "Driver not found")
+			return
+		}
+		models.RespondWithInternalError(w, "Failed to retrieve driver details")
+		return
+	}
+
+	// Return successful response
+	models.RespondWithJSON(w, http.StatusOK, details)
 }

@@ -34,7 +34,7 @@ type TokenValidationResponse struct {
 	Valid   bool   `json:"valid"`
 	UserID  string `json:"user_id,omitempty"`
 	Role    string `json:"role,omitempty"`
-	FleetID string `json:"fleet_id,omitempty"`
+	FleetID int64  `json:"fleet_id,omitempty"`
 	Error   string `json:"error,omitempty"`
 }
 

@@ -22,7 +22,40 @@ func NewVehicleService(vehicleRepo *repository.VehicleRepository) *VehicleServic
 	}
 }
 
-// GetVehicleList retrieves a paginated list of vehicles with pagination metadata
+// ListVehicles retrieves a paginated list of vehicles with pagination metadata
+func (s *VehicleService) ListVehicles(ctx context.Context, fleetID int64, page, pageSize int) (*models.VehicleListResponse, error) {
+	// Validate pagination parameters
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 || pageSize > 100 {
+		pageSize = 20 // default page size
+	}
+
+	// Calculate offset
+	offset := (page - 1) * pageSize
+
+	// Get vehicles with total count
+	vehicles, totalItems, err := s.vehicleRepo.ListVehicles(ctx, fleetID, pageSize, offset)
+	if err != nil {
+		return nil, err
+	}
+
+	// Calculate total pages
+	totalPages := int(math.Ceil(float64(totalItems) / float64(pageSize)))
+
+	return &models.VehicleListResponse{
+		Vehicles: vehicles,
+		Pagination: models.PaginationInfo{
+			Page:       page,
+			PageSize:   pageSize,
+			TotalItems: totalItems,
+			TotalPages: totalPages,
+		},
+	}, nil
+}
+
+// GetVehicleList retrieves a paginated list of vehicles with pagination metadata (legacy method)
 func (s *VehicleService) GetVehicleList(ctx context.Context, fleetID int64, page, pageSize int) (*models.VehicleListResponse, error) {
 	// Validate pagination parameters
 	if page < 1 {
@@ -50,8 +83,22 @@ func (s *VehicleService) GetVehicleList(ctx context.Context, fleetID int64, page
 	// Calculate total pages
 	totalPages := int(math.Ceil(float64(totalItems) / float64(pageSize)))
 
+	// Convert VehicleSummary to Vehicle
+	vehicleList := make([]*models.Vehicle, len(vehicles))
+	for i, v := range vehicles {
+		vehicleList[i] = &models.Vehicle{
+			ID:         v.ID,
+			Name:       v.Name,
+			VIN:        v.VIN,
+			Make:       v.Make,
+			Model:      v.Model,
+			Year:       v.Year,
+			DriverName: v.DriverName,
+		}
+	}
+
 	return &models.VehicleListResponse{
-		Vehicles: vehicles,
+		Vehicles: vehicleList,
 		Pagination: models.PaginationInfo{
 			Page:       page,
 			PageSize:   pageSize,
@@ -62,7 +109,7 @@ func (s *VehicleService) GetVehicleList(ctx context.Context, fleetID int64, page
 }
 
 // GetVehicleDetails retrieves detailed information about a specific vehicle
-// including its trip history for the specified date range
+// including its trip history for the specified date range (legacy method for backward compatibility)
 func (s *VehicleService) GetVehicleDetails(ctx context.Context, vehicleID int64, startDate, endDate time.Time) (*models.VehicleDetails, error) {
 	// Apply default date range if not specified (last 30 days)
 	if startDate.IsZero() && endDate.IsZero() {
@@ -80,7 +127,7 @@ func (s *VehicleService) GetVehicleDetails(ctx context.Context, vehicleID int64,
 	}
 
 	// Get vehicle information
-	vehicle, err := s.vehicleRepo.GetVehicleByID(ctx, vehicleID)
+	vehicle, err := s.vehicleRepo.GetVehicleByIDLegacy(ctx, vehicleID)
 	if err != nil {
 		return nil, err
 	}
@@ -106,8 +153,42 @@ func (s *VehicleService) GetVehicleDetails(ctx context.Context, vehicleID int64,
 	}
 
 	return &models.VehicleDetails{
-		Vehicle:     *vehicle,
-		TripHistory: tripSummaries,
-		TotalTrips:  len(tripSummaries),
+		ID:           vehicle.ID,
+		Name:         vehicle.Name,
+		VIN:          vehicle.VIN,
+		Make:         vehicle.Make,
+		Model:        vehicle.Model,
+		Year:         vehicle.Year,
+		DriverName:   vehicle.DriverName,
+		TotalTrips:   len(tripSummaries),
+		LastLocation: nil, // Will be populated by enhanced implementation
 	}, nil
+}
+
+// GetVehicleDetailsByFleet retrieves detailed information about a specific vehicle
+// Enhanced version with aggregations (total trips and last location)
+func (s *VehicleService) GetVehicleDetailsByFleet(ctx context.Context, vehicleID int64, fleetID int64) (*models.VehicleDetails, error) {
+	// Get vehicle information with driver details
+	vehicle, err := s.vehicleRepo.GetVehicleByID(ctx, vehicleID, fleetID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get total trip count
+	totalTrips, err := s.vehicleRepo.GetVehicleTripCount(ctx, vehicleID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get last known location
+	lastLocation, err := s.vehicleRepo.GetVehicleLastLocation(ctx, vehicleID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Populate the vehicle details with aggregations
+	vehicle.TotalTrips = totalTrips
+	vehicle.LastLocation = lastLocation
+
+	return vehicle, nil
 }
