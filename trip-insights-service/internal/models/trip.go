@@ -6,7 +6,7 @@ import "time"
 type Trip struct {
 	ID              int64
 	VehicleID       int64
-	DriverID        int64
+	UserID          string
 	FleetID         int64
 	StartTime       time.Time
 	EndTime         time.Time

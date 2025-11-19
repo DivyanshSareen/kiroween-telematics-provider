@@ -64,7 +64,7 @@ func (r *tripRepository) CreateTrip(trip *models.Trip, tx *sql.Tx) (int64, error
 
 	query := `
 		INSERT INTO trips (
-			id, vehicle_id, driver_id, fleet_id,
+			id, vehicle_id, user_id, fleet_id,
 			start_time, end_time, duration_seconds,
 			distance_meters, max_speed_kmh, avg_speed_kmh,
 			idle_time_seconds, ping_count,
@@ -85,7 +85,7 @@ func (r *tripRepository) CreateTrip(trip *models.Trip, tx *sql.Tx) (int64, error
 		query,
 		tripID,
 		trip.VehicleID,
-		trip.DriverID,
+		trip.UserID,
 		trip.FleetID,
 		trip.StartTime,
 		trip.EndTime,

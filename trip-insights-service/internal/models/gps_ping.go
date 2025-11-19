@@ -6,7 +6,7 @@ import "time"
 type GPSPing struct {
 	ID        int64
 	VehicleID int64
-	UserID    int64
+	UserID    string
 	Latitude  float64
 	Longitude float64
 	Timestamp time.Time

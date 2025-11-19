@@ -73,7 +73,7 @@ func (b *TripBuilder) BuildAndSaveTrip(candidate TripCandidate) error {
 	// Build trip record from candidate and metrics
 	trip := &models.Trip{
 		VehicleID:       candidate.VehicleID,
-		DriverID:        candidate.DriverID,
+		UserID:          candidate.UserID,
 		FleetID:         fleetID,
 		StartTime:       candidate.StartTime,
 		EndTime:         candidate.EndTime,
@@ -129,7 +129,7 @@ func (b *TripBuilder) BuildAndSaveTrip(candidate TripCandidate) error {
 	b.logger.Info("Trip created successfully", map[string]interface{}{
 		"trip_id":           tripID,
 		"vehicle_id":        candidate.VehicleID,
-		"driver_id":         candidate.DriverID,
+		"user_id":           candidate.UserID,
 		"fleet_id":          fleetID,
 		"ping_count":        len(candidate.Pings),
 		"distance_meters":   metrics.DistanceMeters,

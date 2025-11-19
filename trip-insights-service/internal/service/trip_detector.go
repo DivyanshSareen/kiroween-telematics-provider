@@ -11,7 +11,7 @@ import (
 // TripCandidate represents a potential trip detected from GPS pings
 type TripCandidate struct {
 	VehicleID int64
-	DriverID  int64
+	UserID    string
 	Pings     []models.GPSPing
 	StartTime time.Time
 	EndTime   time.Time
@@ -53,7 +53,7 @@ func (d *TripDetector) DetectTrips(pings []models.GPSPing) ([]TripCandidate, err
 		if currentTrip == nil {
 			currentTrip = &TripCandidate{
 				VehicleID: ping.VehicleID,
-				DriverID:  ping.DriverID,
+				UserID:    ping.UserID,
 				Pings:     []models.GPSPing{ping},
 				StartTime: ping.Timestamp,
 				EndTime:   ping.Timestamp,
@@ -77,7 +77,7 @@ func (d *TripDetector) DetectTrips(pings []models.GPSPing) ([]TripCandidate, err
 			// Start new trip with current ping
 			currentTrip = &TripCandidate{
 				VehicleID: ping.VehicleID,
-				DriverID:  ping.DriverID,
+				UserID:    ping.UserID,
 				Pings:     []models.GPSPing{ping},
 				StartTime: ping.Timestamp,
 				EndTime:   ping.Timestamp,
@@ -111,7 +111,7 @@ func (d *TripDetector) DetectTrips(pings []models.GPSPing) ([]TripCandidate, err
 				// Start new trip with current ping
 				currentTrip = &TripCandidate{
 					VehicleID: ping.VehicleID,
-					DriverID:  ping.DriverID,
+					UserID:    ping.UserID,
 					Pings:     []models.GPSPing{ping},
 					StartTime: ping.Timestamp,
 					EndTime:   ping.Timestamp,
