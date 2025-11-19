@@ -194,16 +194,16 @@ func (m *AuthMiddleware) validateToken(tokenString string) (*TokenClaims, error)
 		}
 	}
 
-	// Extract fleet_id from user_metadata or app_metadata
+	// Extract fleet_id from user_metadata or app_metadata as string
 	fleetID := ""
 	if claims.UserMetadata != nil {
-		if fid, ok := claims.UserMetadata["fleet_id"].(float64); ok {
-			fleetID = fmt.Sprintf("%.0f", fid)
+		if fidStr, ok := claims.UserMetadata["fleet_id"].(string); ok {
+			fleetID = fidStr
 		}
 	}
 	if fleetID == "" && claims.AppMetadata != nil {
-		if fid, ok := claims.AppMetadata["fleet_id"].(float64); ok {
-			fleetID = fmt.Sprintf("%.0f", fid)
+		if fidStr, ok := claims.AppMetadata["fleet_id"].(string); ok {
+			fleetID = fidStr
 		}
 	}
 
