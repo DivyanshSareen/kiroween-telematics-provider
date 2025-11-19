@@ -23,6 +23,9 @@ type GPSPingRepository interface {
 
 	// ClearTripAssignments clears trip assignments for reprocessing mode
 	ClearTripAssignments(startTime, endTime time.Time) error
+
+	// UnassignPingsInTimeRange clears trip assignments and returns the count
+	UnassignPingsInTimeRange(startTime, endTime time.Time) (int, error)
 }
 
 // gpsPingRepository is the concrete implementation of GPSPingRepository
@@ -163,4 +166,25 @@ func (r *gpsPingRepository) ClearTripAssignments(startTime, endTime time.Time) e
 	_ = rowsAffected
 
 	return nil
+}
+
+// UnassignPingsInTimeRange clears trip assignments and returns the count
+func (r *gpsPingRepository) UnassignPingsInTimeRange(startTime, endTime time.Time) (int, error) {
+	query := `
+		UPDATE gps_pings
+		SET trip_id = NULL
+		WHERE timestamp BETWEEN $1 AND $2
+	`
+
+	result, err := r.db.Exec(query, startTime, endTime)
+	if err != nil {
+		return 0, fmt.Errorf("failed to unassign pings: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("failed to get rows affected: %w", err)
+	}
+
+	return int(rowsAffected), nil
 }
