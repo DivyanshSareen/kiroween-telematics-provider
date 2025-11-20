@@ -18,6 +18,7 @@ func TestLoad(t *testing.T) {
 			name: "valid configuration with all values",
 			envVars: map[string]string{
 				"DATABASE_URL":          "postgres://user:pass@localhost:5432/testdb",
+				"JWT_SECRET":            "test-secret-key",
 				"PORT":                  "9090",
 				"LOG_LEVEL":             "debug",
 				"DB_MAX_CONNECTIONS":    "20",
@@ -46,6 +47,7 @@ func TestLoad(t *testing.T) {
 			name: "valid configuration with defaults",
 			envVars: map[string]string{
 				"DATABASE_URL": "postgres://localhost/db",
+				"JWT_SECRET":   "test-secret-key",
 			},
 			wantErr: false,
 			validate: func(t *testing.T, cfg *Config) {
@@ -73,6 +75,7 @@ func TestLoad(t *testing.T) {
 			name: "invalid DB_MAX_CONNECTIONS falls back to default",
 			envVars: map[string]string{
 				"DATABASE_URL":       "postgres://localhost/db",
+				"JWT_SECRET":         "test-secret-key",
 				"DB_MAX_CONNECTIONS": "invalid",
 			},
 			wantErr: false,
@@ -86,6 +89,7 @@ func TestLoad(t *testing.T) {
 			name: "invalid DB_CONNECTION_TIMEOUT falls back to default",
 			envVars: map[string]string{
 				"DATABASE_URL":          "postgres://localhost/db",
+				"JWT_SECRET":            "test-secret-key",
 				"DB_CONNECTION_TIMEOUT": "notanumber",
 			},
 			wantErr: false,
@@ -288,6 +292,7 @@ func TestGetEnvAsDuration(t *testing.T) {
 
 func clearEnv() {
 	os.Unsetenv("DATABASE_URL")
+	os.Unsetenv("JWT_SECRET")
 	os.Unsetenv("PORT")
 	os.Unsetenv("LOG_LEVEL")
 	os.Unsetenv("DB_MAX_CONNECTIONS")

@@ -53,7 +53,7 @@ func main() {
 	fmt.Printf("Concurrent Workers: %d\n", *concurrent)
 	fmt.Printf("Batch Size: %d\n", *batchSize)
 	fmt.Printf("Use Batch Endpoint: %v\n", *useBatch)
-	fmt.Println("========================================\n")
+	fmt.Println("========================================")
 
 	// Run benchmark
 	result := runBenchmark()

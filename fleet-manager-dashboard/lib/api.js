@@ -5,7 +5,26 @@
 
 import { getAccessToken, clearTokens } from './token-manager';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://fleet-auth-service.onrender.com/api/v1';
+// Auth service for authentication endpoints (/users/drivers, /auth/*)
+const AUTH_API_BASE_URL = process.env.NEXT_PUBLIC_AUTH_API_BASE_URL || 'http://localhost:8081/api/v1';
+
+// Dashboard API for data endpoints (/api/vehicles, /api/drivers, /api/trips, /api/gps)
+const DASHBOARD_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
+
+/**
+ * Determine which base URL to use based on the endpoint
+ * @param {string} endpoint - API endpoint
+ * @returns {string} Base URL to use
+ */
+function getBaseUrl(endpoint) {
+  // Auth service endpoints
+  if (endpoint.startsWith('/auth/') || endpoint.startsWith('/users/')) {
+    return AUTH_API_BASE_URL;
+  }
+  
+  // Dashboard API endpoints
+  return DASHBOARD_API_BASE_URL;
+}
 
 /**
  * Custom error class for API errors
@@ -20,6 +39,34 @@ export class ApiError extends Error {
 }
 
 /**
+ * Sanitize error message to be user-friendly
+ * @param {string} message - Raw error message
+ * @param {number} status - HTTP status code
+ * @returns {string} User-friendly error message
+ */
+function sanitizeErrorMessage(message, status) {
+  // Don't expose technical details or stack traces
+  const technicalPatterns = [
+    /database/i,
+    /sql/i,
+    /query/i,
+    /connection/i,
+    /timeout/i,
+    /internal/i,
+    /stack trace/i,
+    /exception/i,
+  ];
+  
+  const hasTechnicalDetails = technicalPatterns.some(pattern => pattern.test(message));
+  
+  if (hasTechnicalDetails && status >= 500) {
+    return 'An unexpected error occurred. Please try again later.';
+  }
+  
+  return message;
+}
+
+/**
  * Make an authenticated API request
  * @param {string} endpoint - API endpoint (e.g., '/auth/login')
  * @param {object} options - Fetch options
@@ -28,6 +75,7 @@ export class ApiError extends Error {
  */
 export async function apiRequest(endpoint, options = {}) {
   const token = getAccessToken();
+  const baseUrl = getBaseUrl(endpoint);
   
   const config = {
     ...options,
@@ -39,7 +87,27 @@ export async function apiRequest(endpoint, options = {}) {
   };
 
   try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+    const fullUrl = `${baseUrl}${endpoint}`;
+    console.log(`[API Request] ${config.method || 'GET'} ${fullUrl}`);
+    const response = await fetch(fullUrl, config);
+    
+    // Parse response body
+    let data = null;
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
+      // Get raw text first to handle large integers
+      let text = await response.text();
+      
+      // Convert large integers to strings before parsing to prevent precision loss
+      // JavaScript's Number.MAX_SAFE_INTEGER is 9007199254740991 (16 digits)
+      // Any integer with 16+ digits needs to be converted to a string
+      // This regex finds such integers and wraps them in quotes
+      text = text.replace(/:\s*(\d{16,})([,\}\]])/g, ':"$1"$2');
+      
+      data = JSON.parse(text);
+    }
+    
+    console.log(`[API Response] ${response.status} ${fullUrl}`, data);
     
     // Handle 401 Unauthorized - token expired or invalid
     if (response.status === 401) {
@@ -57,16 +125,48 @@ export async function apiRequest(endpoint, options = {}) {
       );
     }
     
-    // Parse response body
-    let data = null;
-    const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('application/json')) {
-      data = await response.json();
+    // Handle 403 Forbidden - insufficient permissions
+    if (response.status === 403) {
+      const errorMessage = sanitizeErrorMessage(
+        data?.message || data?.error || 'You do not have permission to access this resource.',
+        403
+      );
+      throw new ApiError(errorMessage, 403, data);
     }
     
-    // Handle non-2xx responses
+    // Handle 404 Not Found
+    if (response.status === 404) {
+      const errorMessage = sanitizeErrorMessage(
+        data?.message || data?.error || 'The requested resource was not found.',
+        404
+      );
+      throw new ApiError(errorMessage, 404, data);
+    }
+    
+    // Handle 400 Bad Request - validation errors
+    if (response.status === 400) {
+      const errorMessage = sanitizeErrorMessage(
+        data?.message || data?.error || 'Invalid request. Please check your input.',
+        400
+      );
+      throw new ApiError(errorMessage, 400, data);
+    }
+    
+    // Handle 500+ Internal Server Errors
+    if (response.status >= 500) {
+      const errorMessage = sanitizeErrorMessage(
+        data?.message || data?.error || 'An unexpected error occurred. Please try again later.',
+        response.status
+      );
+      throw new ApiError(errorMessage, response.status, data);
+    }
+    
+    // Handle other non-2xx responses
     if (!response.ok) {
-      const errorMessage = data?.message || data?.error || 'API request failed';
+      const errorMessage = sanitizeErrorMessage(
+        data?.message || data?.error || 'API request failed',
+        response.status
+      );
       throw new ApiError(errorMessage, response.status, data);
     }
     
