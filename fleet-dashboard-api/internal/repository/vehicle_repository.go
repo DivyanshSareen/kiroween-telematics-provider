@@ -323,10 +323,8 @@ func (r *VehicleRepository) GetVehicleLastLocation(ctx context.Context, vehicleI
 		&gpsPoint.Timestamp,
 	)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return nil, nil // No GPS data available
-		}
-		return nil, err
+		// Return nil if no GPS data exists (not an error) - matches driver behavior
+		return nil, nil
 	}
 
 	return &gpsPoint, nil

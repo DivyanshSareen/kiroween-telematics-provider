@@ -180,7 +180,7 @@ func (s *VehicleService) GetVehicleDetailsByFleet(ctx context.Context, vehicleID
 		return nil, err
 	}
 
-	// Get last known location
+	// Get last known location (can be nil if no GPS data)
 	lastLocation, err := s.vehicleRepo.GetVehicleLastLocation(ctx, vehicleID)
 	if err != nil {
 		return nil, err
