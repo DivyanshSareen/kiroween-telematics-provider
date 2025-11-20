@@ -1,65 +1,128 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Truck, Users, MapPin, Route } from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
+      {/* Hero Section */}
+      <div className="container mx-auto px-4 py-16 md:py-24">
+        <div className="text-center max-w-4xl mx-auto">
+          <h1 className="text-5xl md:text-6xl font-bold text-slate-900 dark:text-white mb-6">
+            Fleet Manager Dashboard
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-xl md:text-2xl text-slate-600 dark:text-slate-300 mb-12">
+            Comprehensive fleet management and real-time GPS tracking for your entire vehicle fleet
           </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center justify-center px-8 py-4 text-lg font-semibold text-white bg-slate-900 dark:bg-white dark:text-slate-900 rounded-lg hover:bg-slate-800 dark:hover:bg-slate-100 transition-colors"
+            >
+              Go to Dashboard
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center justify-center px-8 py-4 text-lg font-semibold text-slate-900 dark:text-white bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+            >
+              Sign In
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      {/* Features Section */}
+      <div className="container mx-auto px-4 py-16">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+          {/* Vehicle Management */}
+          <div className="bg-white dark:bg-slate-800 rounded-xl p-8 shadow-lg hover:shadow-xl transition-shadow">
+            <div className="w-14 h-14 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mb-6">
+              <Truck className="w-8 h-8 text-blue-600 dark:text-blue-400" />
+            </div>
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-3">
+              Vehicle Management
+            </h3>
+            <p className="text-slate-600 dark:text-slate-300">
+              Track and manage your entire fleet with detailed vehicle information, specifications, and assignment status
+            </p>
+          </div>
+
+          {/* Driver Management */}
+          <div className="bg-white dark:bg-slate-800 rounded-xl p-8 shadow-lg hover:shadow-xl transition-shadow">
+            <div className="w-14 h-14 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mb-6">
+              <Users className="w-8 h-8 text-green-600 dark:text-green-400" />
+            </div>
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-3">
+              Driver Management
+            </h3>
+            <p className="text-slate-600 dark:text-slate-300">
+              Monitor driver activity, assignments, and performance with comprehensive driver profiles and tracking
+            </p>
+          </div>
+
+          {/* GPS Tracking */}
+          <div className="bg-white dark:bg-slate-800 rounded-xl p-8 shadow-lg hover:shadow-xl transition-shadow">
+            <div className="w-14 h-14 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center mb-6">
+              <MapPin className="w-8 h-8 text-purple-600 dark:text-purple-400" />
+            </div>
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-3">
+              Real-time GPS Tracking
+            </h3>
+            <p className="text-slate-600 dark:text-slate-300">
+              View live locations and historical GPS data with interactive maps and detailed tracking history
+            </p>
+          </div>
+
+          {/* Trip Analytics */}
+          <div className="bg-white dark:bg-slate-800 rounded-xl p-8 shadow-lg hover:shadow-xl transition-shadow">
+            <div className="w-14 h-14 bg-orange-100 dark:bg-orange-900 rounded-lg flex items-center justify-center mb-6">
+              <Route className="w-8 h-8 text-orange-600 dark:text-orange-400" />
+            </div>
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-3">
+              Trip Analytics
+            </h3>
+            <p className="text-slate-600 dark:text-slate-300">
+              Analyze trip data with detailed metrics including distance, duration, speed, and route visualization
+            </p>
+          </div>
         </div>
-      </main>
+      </div>
+
+      {/* Stats Section */}
+      <div className="container mx-auto px-4 py-16">
+        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-12">
+          <div className="grid md:grid-cols-3 gap-12 text-center">
+            <div>
+              <div className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-2">
+                Real-time
+              </div>
+              <div className="text-slate-600 dark:text-slate-300 text-lg">
+                GPS Tracking
+              </div>
+            </div>
+            <div>
+              <div className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-2">
+                Complete
+              </div>
+              <div className="text-slate-600 dark:text-slate-300 text-lg">
+                Fleet Visibility
+              </div>
+            </div>
+            <div>
+              <div className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-2">
+                Detailed
+              </div>
+              <div className="text-slate-600 dark:text-slate-300 text-lg">
+                Trip Analytics
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <footer className="container mx-auto px-4 py-8 text-center text-slate-600 dark:text-slate-400">
+        <p>© 2024 Fleet Manager Dashboard. All rights reserved.</p>
+      </footer>
     </div>
   );
 }
