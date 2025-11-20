@@ -16,6 +16,8 @@ import (
 	"fleet-dashboard-api/internal/middleware"
 	"fleet-dashboard-api/internal/repository"
 	"fleet-dashboard-api/internal/service"
+
+	"github.com/rs/cors"
 )
 
 func main() {
@@ -113,11 +115,18 @@ func main() {
 
 	// Apply middleware chain (logging, CORS)
 	handler := middleware.LoggingMiddleware(mux)
-	handler = middleware.CORSMiddleware(cfg.AllowedOrigins)(handler)
+
+	// Setup CORS to allow all origins
+	corsHandler := cors.New(cors.Options{
+		AllowedOrigins:   []string{"*"},
+		AllowedMethods:   []string{"GET", "POST", "OPTIONS", "PUT", "DELETE"},
+		AllowedHeaders:   []string{"Authorization", "Content-Type"},
+		AllowCredentials: true,
+	}).Handler(handler)
 
 	server := &http.Server{
 		Addr:         ":" + cfg.Port,
-		Handler:      handler,
+		Handler:      corsHandler,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,
