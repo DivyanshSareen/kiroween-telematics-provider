@@ -3,12 +3,15 @@ package models
 import "time"
 
 // GPSPingRequest represents the incoming webhook request payload
+// VehicleID and UserID are not in the request - they are extracted from the JWT token
 type GPSPingRequest struct {
-	VehicleID int64     `json:"vehicle_id" validate:"required,min=1"`
-	UserID    string    `json:"user_id" validate:"required,uuid"`
 	Latitude  float64   `json:"latitude" validate:"required,min=-90,max=90"`
 	Longitude float64   `json:"longitude" validate:"required,min=-180,max=180"`
 	Timestamp time.Time `json:"timestamp" validate:"required"`
+
+	// Internal fields populated from JWT token (not from request body)
+	VehicleID int64  `json:"-"`
+	UserID    string `json:"-"`
 }
 
 // GPSPing represents the database model for GPS ping data

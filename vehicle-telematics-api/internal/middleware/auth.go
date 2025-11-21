@@ -22,9 +22,10 @@ const (
 
 // UserContext represents the authenticated user information
 type UserContext struct {
-	UserID  string `json:"user_id"`
-	Role    string `json:"role"`
-	FleetID string `json:"fleet_id"`
+	UserID    string `json:"user_id"`
+	Role      string `json:"role"`
+	FleetID   string `json:"fleet_id"`
+	VehicleID string `json:"vehicle_id"`
 }
 
 // AuthMiddleware provides authentication and authorization functionality
@@ -58,9 +59,10 @@ func (m *AuthMiddleware) ValidateJWT(next http.Handler) http.Handler {
 
 		// Create user context
 		userContext := &UserContext{
-			UserID:  claims.UserID,
-			Role:    claims.Role,
-			FleetID: claims.FleetID,
+			UserID:    claims.UserID,
+			Role:      claims.Role,
+			FleetID:   claims.FleetID,
+			VehicleID: claims.VehicleID,
 		}
 
 		// Add user context to request context
@@ -120,6 +122,15 @@ func GetFleetID(r *http.Request) (string, error) {
 	return userContext.FleetID, nil
 }
 
+// GetVehicleID extracts vehicle ID from request context
+func GetVehicleID(r *http.Request) (string, error) {
+	userContext, ok := r.Context().Value(UserContextKey).(*UserContext)
+	if !ok {
+		return "", fmt.Errorf("user context not found in request")
+	}
+	return userContext.VehicleID, nil
+}
+
 // extractTokenFromHeader extracts JWT token from Authorization header
 func (m *AuthMiddleware) extractTokenFromHeader(r *http.Request) (string, error) {
 	authHeader := r.Header.Get("Authorization")
@@ -152,9 +163,10 @@ type SupabaseClaims struct {
 
 // TokenClaims represents JWT token claims
 type TokenClaims struct {
-	UserID  string `json:"user_id"`
-	Role    string `json:"role"`
-	FleetID string `json:"fleet_id"`
+	UserID    string `json:"user_id"`
+	Role      string `json:"role"`
+	FleetID   string `json:"fleet_id"`
+	VehicleID string `json:"vehicle_id"`
 }
 
 // validateToken validates JWT token locally and extracts claims
@@ -207,10 +219,19 @@ func (m *AuthMiddleware) validateToken(tokenString string) (*TokenClaims, error)
 		}
 	}
 
+	// Extract vehicle_id from user_metadata as string (to avoid int conversion issues)
+	vehicleID := ""
+	if claims.UserMetadata != nil {
+		if vidStr, ok := claims.UserMetadata["vehicle_id"].(string); ok {
+			vehicleID = vidStr
+		}
+	}
+
 	return &TokenClaims{
-		UserID:  claims.UserID,
-		Role:    customRole,
-		FleetID: fleetID,
+		UserID:    claims.UserID,
+		Role:      customRole,
+		FleetID:   fleetID,
+		VehicleID: vehicleID,
 	}, nil
 }
 

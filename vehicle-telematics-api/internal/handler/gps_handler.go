@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 
+	"vehicle-telematics-api/internal/middleware"
 	"vehicle-telematics-api/internal/models"
 	"vehicle-telematics-api/internal/repository"
 	"vehicle-telematics-api/internal/service"
@@ -50,19 +52,26 @@ func (h *GPSHandler) HandleGPSIngest(w http.ResponseWriter, r *http.Request) {
 	// Check if it's an array or single object
 	if len(rawBody) > 0 && rawBody[0] == '[' {
 		// Batch request
-		h.handleBatch(w, rawBody)
+		h.handleBatch(w, r, rawBody)
 	} else {
 		// Single request
-		h.handleSingle(w, rawBody)
+		h.handleSingle(w, r, rawBody)
 	}
 }
 
 // handleSingle processes a single GPS ping
-func (h *GPSHandler) handleSingle(w http.ResponseWriter, rawBody json.RawMessage) {
+func (h *GPSHandler) handleSingle(w http.ResponseWriter, r *http.Request, rawBody json.RawMessage) {
 	var req models.GPSPingRequest
 	if err := json.Unmarshal(rawBody, &req); err != nil {
 		log.Printf("Failed to parse GPS ping: %v", err)
 		h.sendError(w, http.StatusBadRequest, "invalid_json", "Failed to parse GPS ping data", nil)
+		return
+	}
+
+	// Extract user_id and vehicle_id from token and populate the request
+	if err := h.populateFromToken(r, &req); err != nil {
+		log.Printf("Failed to extract token data: %v", err)
+		h.sendError(w, http.StatusBadRequest, "invalid_token_data", err.Error(), nil)
 		return
 	}
 
@@ -87,7 +96,7 @@ func (h *GPSHandler) handleSingle(w http.ResponseWriter, rawBody json.RawMessage
 }
 
 // handleBatch processes multiple GPS pings
-func (h *GPSHandler) handleBatch(w http.ResponseWriter, rawBody json.RawMessage) {
+func (h *GPSHandler) handleBatch(w http.ResponseWriter, r *http.Request, rawBody json.RawMessage) {
 	var reqs []*models.GPSPingRequest
 	if err := json.Unmarshal(rawBody, &reqs); err != nil {
 		log.Printf("Failed to parse GPS ping batch: %v", err)
@@ -98,6 +107,15 @@ func (h *GPSHandler) handleBatch(w http.ResponseWriter, rawBody json.RawMessage)
 	if len(reqs) == 0 {
 		h.sendError(w, http.StatusBadRequest, "empty_batch", "Batch cannot be empty", nil)
 		return
+	}
+
+	// Extract user_id and vehicle_id from token and populate all requests
+	for _, req := range reqs {
+		if err := h.populateFromToken(r, req); err != nil {
+			log.Printf("Failed to extract token data: %v", err)
+			h.sendError(w, http.StatusBadRequest, "invalid_token_data", err.Error(), nil)
+			return
+		}
 	}
 
 	// Process GPS ping batch
@@ -191,4 +209,38 @@ func (h *GPSHandler) extractValidationErrors(err error) map[string]string {
 	}
 
 	return details
+}
+
+// populateFromToken extracts user_id and vehicle_id from JWT token and populates the request
+// This ensures drivers can only create GPS data for their own user and vehicle
+func (h *GPSHandler) populateFromToken(r *http.Request, req *models.GPSPingRequest) error {
+	// Extract user_id from token
+	userID, err := middleware.GetDriverID(r)
+	if err != nil {
+		return fmt.Errorf("failed to extract user_id from token: %w", err)
+	}
+
+	// Extract vehicle_id from token (stored as string to avoid int conversion issues)
+	vehicleIDStr, err := middleware.GetVehicleID(r)
+	if err != nil {
+		return fmt.Errorf("failed to extract vehicle_id from token: %w", err)
+	}
+
+	// Validate that vehicle_id exists in token
+	if vehicleIDStr == "" {
+		return fmt.Errorf("vehicle_id not found in token metadata")
+	}
+
+	// Convert vehicle_id from string to int64
+	vehicleID, err := strconv.ParseInt(vehicleIDStr, 10, 64)
+	if err != nil {
+		return fmt.Errorf("invalid vehicle_id format in token: %w", err)
+	}
+
+	// Populate the request with token data (overriding any values from request body)
+	req.UserID = userID
+	req.VehicleID = vehicleID
+
+	log.Printf("Populated GPS request with user_id=%s, vehicle_id=%d from token", userID, vehicleID)
+	return nil
 }

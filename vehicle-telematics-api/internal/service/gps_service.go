@@ -32,6 +32,14 @@ func NewGPSService(repo repository.GPSRepository) GPSService {
 
 // ProcessGPSPing validates and stores a GPS ping
 func (s *gpsService) ProcessGPSPing(req *models.GPSPingRequest) (int64, error) {
+	// Validate that user_id and vehicle_id are populated (from token)
+	if req.UserID == "" {
+		return 0, fmt.Errorf("validation failed: user_id is required")
+	}
+	if req.VehicleID == 0 {
+		return 0, fmt.Errorf("validation failed: vehicle_id is required")
+	}
+
 	// Validate the request
 	if err := s.validate.Struct(req); err != nil {
 		log.Printf("Validation failed: %v", err)
@@ -61,6 +69,14 @@ func (s *gpsService) ProcessGPSPingBatch(reqs []*models.GPSPingRequest) ([]int64
 	// Validate all requests first
 	pings := make([]*models.GPSPing, len(reqs))
 	for i, req := range reqs {
+		// Validate that user_id and vehicle_id are populated (from token)
+		if req.UserID == "" {
+			return nil, fmt.Errorf("validation failed for ping %d: user_id is required", i)
+		}
+		if req.VehicleID == 0 {
+			return nil, fmt.Errorf("validation failed for ping %d: vehicle_id is required", i)
+		}
+
 		if err := s.validate.Struct(req); err != nil {
 			log.Printf("Validation failed for ping %d: %v", i, err)
 			return nil, fmt.Errorf("validation failed for ping %d: %w", i, err)
