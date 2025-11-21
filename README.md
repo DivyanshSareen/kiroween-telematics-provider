@@ -224,15 +224,11 @@ Password: [TO BE ADDED]
 
 ## 🗄️ Database Schema
 
-**Platform**: Supabase (PostgreSQL)
+**Platform**: Supabase (PostgreSQL 15 with PostGIS)
 
-**Key Tables**:
-- `users` - User accounts and authentication
-- `vehicles` - Vehicle information
-- `drivers` - Driver profiles
-- `gps_pings` - Raw GPS location data
-- `trips` - Processed trip records
-- `audit_events` - System audit logs
+The database schema includes 7 main tables for managing fleets, users, vehicles, GPS data, trips, and audit logs. The schema supports multi-tenant architecture with fleet isolation, geospatial data for route tracking, and optimized indexes for high-performance queries.
+
+📄 **[View init.sql](init.sql)** - Complete database initialization script to recreate the schema anywhere
 
 ---
 
