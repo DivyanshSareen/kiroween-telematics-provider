@@ -49,11 +49,14 @@ export default function SimulationMap({
       if (currentIndex < gpsPoints.length) {
         setVisiblePoints(prev => [...prev, gpsPoints[currentIndex]]);
         currentIndex++;
-      } else {
-        clearInterval(interval);
-        setIsComplete(true);
-        if (onSimulationComplete) {
-          onSimulationComplete();
+        
+        // Check if we just added the last point
+        if (currentIndex === gpsPoints.length) {
+          clearInterval(interval);
+          setIsComplete(true);
+          if (onSimulationComplete) {
+            onSimulationComplete();
+          }
         }
       }
     }, 500); // Show a new point every 500ms
@@ -72,10 +75,9 @@ export default function SimulationMap({
   }
 
   // Create polyline coordinates from visible points
-  const polylinePositions = visiblePoints.map(point => [
-    point.latitude,
-    point.longitude
-  ]);
+  const polylinePositions = visiblePoints
+    .filter(point => point && point.latitude !== undefined && point.longitude !== undefined)
+    .map(point => [point.latitude, point.longitude]);
 
   // Calculate center from first GPS point
   const center = [gpsPoints[0].latitude, gpsPoints[0].longitude];
@@ -96,23 +98,25 @@ export default function SimulationMap({
         )}
 
         {/* Display markers for visible GPS points */}
-        {visiblePoints.map((point, index) => (
-          <Marker
-            key={`${point.latitude}-${point.longitude}-${index}`}
-            position={[point.latitude, point.longitude]}
-          >
-            <Popup>
-              <div className="text-sm">
-                <p className="font-semibold">Point {index + 1}</p>
-                <p>Lat: {point.latitude.toFixed(6)}</p>
-                <p>Lng: {point.longitude.toFixed(6)}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {new Date(point.timestamp).toLocaleString()}
-                </p>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+        {visiblePoints
+          .filter(point => point && point.latitude !== undefined && point.longitude !== undefined)
+          .map((point, index) => (
+            <Marker
+              key={`${point.latitude}-${point.longitude}-${index}`}
+              position={[point.latitude, point.longitude]}
+            >
+              <Popup>
+                <div className="text-sm">
+                  <p className="font-semibold">Point {index + 1}</p>
+                  <p>Lat: {point.latitude.toFixed(6)}</p>
+                  <p>Lng: {point.longitude.toFixed(6)}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {new Date(point.timestamp).toLocaleString()}
+                  </p>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
       </MapWrapper>
 
       {/* Completion indicator */}

@@ -28,7 +28,7 @@ export async function sendGPSData(gpsPoints, accessToken) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${accessToken}`,
       },
-      body: JSON.stringify({ gps_points: gpsPoints }),
+      body: JSON.stringify(gpsPoints),
     });
 
     if (!response.ok) {
