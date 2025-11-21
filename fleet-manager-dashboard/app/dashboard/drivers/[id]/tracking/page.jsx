@@ -52,23 +52,23 @@ export default function DriverGPSTrackingPage() {
     }
   }, [driverId]);
 
-  // Auto-load last 1 day of GPS data on mount
+  // Auto-load last 5 days of GPS data on mount
   useEffect(() => {
     const loadInitialData = async () => {
       // Wait for driver to be loaded first
       if (!driver) return;
       
-      // Calculate last 1 day (yesterday to today)
+      // Calculate last 5 days (4 days ago to today, including today)
       const today = new Date();
-      const yesterday = new Date(today);
-      yesterday.setDate(yesterday.getDate() - 1);
+      const fourDaysAgo = new Date(today);
+      fourDaysAgo.setDate(fourDaysAgo.getDate() - 4);
       
-      // Set to start of day for yesterday
-      yesterday.setHours(0, 0, 0, 0);
+      // Set to start of day for 4 days ago
+      fourDaysAgo.setHours(0, 0, 0, 0);
       // Set to end of day for today
       today.setHours(23, 59, 59, 999);
       
-      const startDate = yesterday.toISOString();
+      const startDate = fourDaysAgo.toISOString();
       const endDate = today.toISOString();
       
       // Load the data
@@ -237,7 +237,7 @@ export default function DriverGPSTrackingPage() {
               <Navigation className="h-12 w-12 text-gray-400 mx-auto mb-3" />
               <p className="text-gray-600 font-medium">Loading GPS tracking data...</p>
               <p className="text-sm text-gray-500 mt-1">
-                Fetching last 1 day of GPS data
+                Fetching last 5 days of GPS data
               </p>
             </div>
           </CardContent>

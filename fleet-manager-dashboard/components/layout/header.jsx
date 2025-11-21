@@ -44,13 +44,13 @@ export function Header() {
   ];
 
   return (
-    <header className="border-b border-gray-200 bg-white shadow-sm">
+    <header className="border-b bg-card shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16">
           {/* App Title */}
           <div className="flex items-center">
             <Link href="/dashboard" className="flex items-center">
-              <h1 className="text-xl font-bold text-gray-900 hover:text-gray-700 transition-colors">
+              <h1 className="text-xl font-bold text-primary hover:text-primary/80 transition-colors">
                 Fleet Manager Dashboard
               </h1>
             </Link>
@@ -67,8 +67,8 @@ export function Header() {
                   className={cn(
                     'flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors',
                     item.isActive
-                      ? 'bg-gray-100 text-gray-900'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -81,7 +81,7 @@ export function Header() {
           {/* User Info and Logout */}
           <div className="flex items-center gap-4">
             {user && (
-              <div className="hidden sm:block text-sm text-gray-700">
+              <div className="hidden sm:block text-sm text-card-foreground">
                 <span className="font-semibold">{user.full_name}</span>
                 <span className="text-muted-foreground ml-2">({user.role})</span>
               </div>
@@ -91,7 +91,7 @@ export function Header() {
               variant="outline"
               size="sm"
               onClick={handleLogout}
-              className="flex items-center gap-2 transition-all hover:bg-gray-100 hover:border-gray-300"
+              className="flex items-center gap-2"
             >
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Logout</span>
@@ -110,8 +110,8 @@ export function Header() {
                 className={cn(
                   'flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap',
                   item.isActive
-                    ? 'bg-gray-100 text-gray-900'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
                 )}
               >
                 <Icon className="h-4 w-4" />

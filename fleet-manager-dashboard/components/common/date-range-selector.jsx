@@ -46,14 +46,14 @@ function getMinStartDate(endDate, maxDays) {
 }
 
 export default function DateRangeSelector({ onDateRangeChange, maxDays = 5 }) {
-  // Initialize with last 1 day (yesterday to today)
+  // Initialize with last 5 days (4 days ago to today, including today)
   const getDefaultDates = () => {
     const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
+    const fourDaysAgo = new Date(today);
+    fourDaysAgo.setDate(fourDaysAgo.getDate() - 4);
     
     return {
-      start: formatDateForInput(yesterday),
+      start: formatDateForInput(fourDaysAgo),
       end: formatDateForInput(today)
     };
   };
@@ -64,8 +64,16 @@ export default function DateRangeSelector({ onDateRangeChange, maxDays = 5 }) {
   const [error, setError] = useState('');
   
   // Calculate max/min dates for validation
-  const maxEndDate = getMaxEndDate(startDate, maxDays);
+  const today = formatDateForInput(new Date());
+  const maxEndDate = today; // Can't select future dates
   const minStartDate = getMinStartDate(endDate, maxDays);
+  
+  // Calculate the earliest allowed start date (5 days ago from today)
+  const earliestStartDate = (() => {
+    const date = new Date();
+    date.setDate(date.getDate() - maxDays);
+    return formatDateForInput(date);
+  })();
 
   /**
    * Calculate the difference in days between two dates
@@ -188,11 +196,11 @@ export default function DateRangeSelector({ onDateRangeChange, maxDays = 5 }) {
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+    <div className="bg-card rounded-lg border shadow-sm p-6">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-center gap-2 mb-4">
-          <Calendar className="h-5 w-5 text-gray-500" />
-          <h3 className="text-lg font-semibold text-gray-900">
+          <Calendar className="h-5 w-5 text-primary" />
+          <h3 className="text-lg font-semibold text-card-foreground">
             Select Date Range
           </h3>
         </div>
@@ -201,7 +209,7 @@ export default function DateRangeSelector({ onDateRangeChange, maxDays = 5 }) {
           <div>
             <label
               htmlFor="start-date"
-              className="block text-sm font-medium text-gray-700 mb-1"
+              className="block text-sm font-medium text-card-foreground mb-1"
             >
               Start Date
             </label>
@@ -210,7 +218,8 @@ export default function DateRangeSelector({ onDateRangeChange, maxDays = 5 }) {
               type="date"
               value={startDate}
               onChange={handleStartDateChange}
-              max={endDate ? minStartDate ? null : endDate : null}
+              min={earliestStartDate}
+              max={endDate}
               required
               className="w-full"
             />
@@ -219,7 +228,7 @@ export default function DateRangeSelector({ onDateRangeChange, maxDays = 5 }) {
           <div>
             <label
               htmlFor="end-date"
-              className="block text-sm font-medium text-gray-700 mb-1"
+              className="block text-sm font-medium text-card-foreground mb-1"
             >
               End Date
             </label>
@@ -248,8 +257,8 @@ export default function DateRangeSelector({ onDateRangeChange, maxDays = 5 }) {
           </Button>
         </div>
 
-        <p className="text-xs text-gray-500 mt-2">
-          Maximum date range: {maxDays} days. Defaults to last 1 day.
+        <p className="text-xs text-muted-foreground mt-2">
+          Maximum date range: {maxDays} days. Defaults to last {maxDays} days. Data limited to last {maxDays} days only.
         </p>
       </form>
     </div>

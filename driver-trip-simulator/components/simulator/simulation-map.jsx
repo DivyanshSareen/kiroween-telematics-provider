@@ -4,6 +4,15 @@ import { useState, useEffect, useRef } from 'react';
 import { Marker, Polyline, Popup } from 'react-leaflet';
 import MapWrapper from '@/components/maps/map-wrapper';
 import FitBounds from '@/components/maps/fit-bounds';
+import L from 'leaflet';
+
+// Custom marker icon with theme color
+const customIcon = L.divIcon({
+  className: 'custom-marker',
+  html: `<div style="background-color: #00A9CE; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>`,
+  iconSize: [12, 12],
+  iconAnchor: [6, 6],
+});
 
 /**
  * SimulationMap Component
@@ -91,8 +100,8 @@ export default function SimulationMap({
         {visiblePoints.length > 1 && (
           <Polyline
             positions={polylinePositions}
-            color="blue"
-            weight={3}
+            color="#00A9CE"
+            weight={5}
             opacity={0.7}
           />
         )}
@@ -104,6 +113,7 @@ export default function SimulationMap({
             <Marker
               key={`${point.latitude}-${point.longitude}-${index}`}
               position={[point.latitude, point.longitude]}
+              icon={customIcon}
             >
               <Popup>
                 <div className="text-sm">

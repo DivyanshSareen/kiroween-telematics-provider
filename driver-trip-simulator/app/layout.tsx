@@ -8,6 +8,9 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Driver Trip Simulator",
   description: "Simulate vehicle trips by sending GPS data",
+  icons: {
+    icon: '/favicon.svg',
+  },
 };
 
 export default function RootLayout({

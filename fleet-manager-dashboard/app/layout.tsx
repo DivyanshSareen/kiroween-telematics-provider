@@ -17,6 +17,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Fleet Manager Dashboard",
   description: "Manage your fleet and drivers",
+  icons: {
+    icon: '/favicon.svg',
+  },
 };
 
 export default function RootLayout({

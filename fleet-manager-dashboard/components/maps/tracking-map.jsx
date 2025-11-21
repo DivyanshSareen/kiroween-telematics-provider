@@ -8,6 +8,15 @@
 
 import dynamic from 'next/dynamic';
 import MapWrapper from './map-wrapper';
+import L from 'leaflet';
+
+// Custom marker icon with theme color
+const customIcon = L.divIcon({
+  className: 'custom-marker',
+  html: `<div style="background-color: #00A9CE; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>`,
+  iconSize: [12, 12],
+  iconAnchor: [6, 6],
+});
 
 // Dynamically import Leaflet components with SSR disabled
 const MapContainer = dynamic(
@@ -84,16 +93,16 @@ export default function TrackingMap({
         style={{ height: '100%', width: '100%' }}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
         />
         
         {/* Polyline connecting all GPS points */}
         <Polyline
           positions={positions}
-          color="green"
-          weight={3}
-          opacity={0.7}
+          color="#00A9CE"
+          weight={5}
+          opacity={0.8}
         />
         
         {/* Markers for each GPS ping */}
@@ -101,6 +110,7 @@ export default function TrackingMap({
           <Marker
             key={`gps-${index}-${point.timestamp}`}
             position={[point.latitude, point.longitude]}
+            icon={customIcon}
           >
             <Popup>
               <div>

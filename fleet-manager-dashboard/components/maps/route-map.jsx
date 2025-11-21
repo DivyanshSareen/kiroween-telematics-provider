@@ -8,6 +8,22 @@
 
 import dynamic from 'next/dynamic';
 import MapWrapper from './map-wrapper';
+import L from 'leaflet';
+
+// Custom marker icons with theme colors
+const startIcon = L.divIcon({
+  className: 'custom-marker-start',
+  html: `<div style="background-color: #14B8A6; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.4);"></div>`,
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
+
+const endIcon = L.divIcon({
+  className: 'custom-marker-end',
+  html: `<div style="background-color: #00A9CE; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.4);"></div>`,
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
 
 // Dynamically import Leaflet components with SSR disabled
 const MapContainer = dynamic(
@@ -85,25 +101,25 @@ export default function RouteMap({
         style={{ height: '100%', width: '100%' }}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
         />
         
         {/* Route polyline */}
         <Polyline
           positions={routePositions}
-          color="blue"
-          weight={3}
-          opacity={0.7}
+          color="#00A9CE"
+          weight={5}
+          opacity={0.8}
         />
         
         {/* Start marker */}
-        <Marker position={startPosition}>
+        <Marker position={startPosition} icon={startIcon}>
           <Popup>Start Location</Popup>
         </Marker>
         
         {/* End marker */}
-        <Marker position={endPosition}>
+        <Marker position={endPosition} icon={endIcon}>
           <Popup>End Location</Popup>
         </Marker>
         
