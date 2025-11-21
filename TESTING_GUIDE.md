@@ -24,6 +24,17 @@ Use this application to:
 - Visualize routes on interactive maps
 - Test end-to-end data flow
 
+### API Documentation
+**Postman Collection**: [View API Documentation](https://www.postman.com/martian-trinity-154020/workspace/kiroween/folder/16401766-6c1d462b-2ff0-4ee2-8773-d35d54b4fdd9?action=share&creator=16401766&ctx=documentation)
+
+Use this to:
+- Test backend API endpoints directly
+- View request/response examples
+- Understand API authentication flow
+- Explore all available endpoints
+
+**Note**: Backend services are hosted on Render's free tier and kept active with cron job pings. Initial requests may experience a brief cold start delay (~30 seconds).
+
 ---
 
 ## 🔑 Test Credentials
@@ -155,13 +166,15 @@ Password: [TO BE ADDED]
 
 ### Issue: Cannot log in
 - Verify credentials are entered correctly
-- Check if backend services are running
+- Check if backend services are running (may need 30s to wake from cold start on Render free tier)
 - Clear browser cache and cookies
+- Wait a moment and try again if services were sleeping
 
 ### Issue: GPS data not updating
 - Verify Driver Simulator is sending pings
 - Check network connectivity
 - Refresh the Fleet Manager Dashboard
+- Backend services may need time to wake up from cold start
 
 ### Issue: Trip not appearing in history
 - Wait 30-60 seconds for trip processing

@@ -63,14 +63,19 @@ graph TB
 - **Fleet Manager Dashboard**: [https://vercel.com/divyanshsareen1s-projects/kiroween-telematics-provider](https://vercel.com/divyanshsareen1s-projects/kiroween-telematics-provider)
 - **Driver Trip Simulator**: [https://vercel.com/divyanshsareen1s-projects/driver-dashboard](https://vercel.com/divyanshsareen1s-projects/driver-dashboard)
 
-### Backend Services (Deployed on Google Cloud)
+### Backend Services (Deployed on Render - Free Tier)
 - **Fleet Auth Service** - Authentication & User Management
 - **Vehicle Telematics API** - GPS Data Ingestion
 - **Fleet Dashboard API** - Fleet Management Operations
 - **Trip Insights Service** - Trip Analytics & Processing
 
+**Note**: Services are hosted on Render's free tier and kept active with cron job pings to prevent cold starts.
+
 ### Database
 - **Supabase PostgreSQL** - Centralized data storage
+
+### API Documentation
+- **Postman Collection**: [View API Documentation](https://www.postman.com/martian-trinity-154020/workspace/kiroween/folder/16401766-6c1d462b-2ff0-4ee2-8773-d35d54b4fdd9?action=share&creator=16401766&ctx=documentation)
 
 ---
 
@@ -238,7 +243,7 @@ Password: [TO BE ADDED]
 - **Framework**: Gin (HTTP router)
 - **Database**: PostgreSQL (Supabase)
 - **Authentication**: JWT
-- **Deployment**: Google Cloud
+- **Deployment**: Render (Free Tier with cron job keep-alive)
 
 ### Frontend
 - **Framework**: Next.js 14
@@ -271,7 +276,7 @@ Password: [TO BE ADDED]
 - Go 1.21+
 - Node.js 18+
 - PostgreSQL (or Supabase account)
-- Google Cloud account (for deployment)
+- Render account (for backend deployment)
 - Vercel account (for frontend deployment)
 
 ### Local Development
@@ -347,9 +352,10 @@ Realistic trip simulation for testing and demonstration purposes with multiple p
 - **Microservices Architecture**: Scalable, maintainable service separation
 - **Real-time Processing**: High-throughput GPS data ingestion and processing
 - **Modern Tech Stack**: Go backend services with Next.js frontends
-- **Cloud Native**: Deployed on Google Cloud and Vercel
+- **Cloud Native**: Deployed on Render and Vercel with cost-effective free tier hosting
 - **Comprehensive Features**: End-to-end fleet management capabilities
 - **Interactive UI**: Real-time maps and responsive design
+- **API Documentation**: Complete Postman collection for easy testing and integration
 
 ---
 
