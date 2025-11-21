@@ -58,7 +58,8 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 	driverEmail := fmt.Sprintf("%s@driver.fleet.local", driverDetails.Username)
 
 	// Create user in Supabase Auth
-	// Store fleet_id and vehicle_id as strings to avoid JavaScript number precision issues
+	// Store fleet_id as string to avoid JavaScript number precision issues
+	// Note: vehicle_id will be added later after vehicle creation
 	authResp, err := s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).Signup(types.SignupRequest{
 		Email:    driverEmail,
 		Password: tempPassword,
@@ -68,7 +69,6 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 			"username":     driverDetails.Username,
 			"full_name":    driverDetails.FullName,
 			"phone_number": driverDetails.PhoneNumber,
-			"vehicle_id":   fmt.Sprintf("%d", driverDetails.VehicleID),
 			"created_by":   fleetManagerID,
 		},
 	})
@@ -77,7 +77,7 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 		return nil, nil, "", fmt.Errorf("failed to create driver in Supabase: %w", err)
 	}
 
-	// Create user record
+	// Create user record (without vehicle_id initially)
 	user := &models.User{
 		ID:          authResp.User.ID.String(),
 		Username:    driverDetails.Username,
@@ -86,13 +86,12 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 		FleetID:     fleetManagerUser.FleetID,
 		FullName:    driverDetails.FullName,
 		PhoneNumber: driverDetails.PhoneNumber,
-		VehicleID:   driverDetails.VehicleID,
 		IsActive:    true,
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
 	}
 
-	// Insert user into database using Supabase PostgREST
+	// Insert user into database using Supabase PostgREST (without vehicle_id)
 	userInsert := map[string]interface{}{
 		"id":           user.ID,
 		"username":     user.Username,
@@ -101,7 +100,6 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 		"fleet_id":     user.FleetID,
 		"full_name":    user.FullName,
 		"phone_number": user.PhoneNumber,
-		"vehicle_id":   user.VehicleID,
 		"is_active":    user.IsActive,
 		"created_at":   user.CreatedAt,
 		"updated_at":   user.UpdatedAt,
@@ -115,8 +113,8 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 		return nil, nil, "", fmt.Errorf("failed to insert driver into database: %w", err)
 	}
 
-	// Create dummy vehicle for the driver
-	vehicle, err := s.vehicleService.CreateDummyVehicle(fleetManagerID, fleetManagerUser.FleetID, driverDetails.Username)
+	// Create dummy vehicle for the driver (use driver's user.ID, not fleetManagerID)
+	vehicle, err := s.vehicleService.CreateDummyVehicle(user.ID, fleetManagerUser.FleetID, driverDetails.Username)
 	if err != nil {
 		// ROLLBACK: Delete database user and auth user
 		s.rollbackDatabaseUser(user.ID)
@@ -134,6 +132,18 @@ func (s *userManagementService) CreateDriverAccount(fleetManagerID string, drive
 		s.rollbackAuthUser(authResp.User.ID)
 		s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Failed to assign vehicle: %v", err))
 		return nil, nil, "", fmt.Errorf("failed to assign vehicle: %w", err)
+	}
+
+	// Update Supabase Auth metadata with vehicle_id for JWT token
+	_, err = s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).AdminUpdateUser(types.AdminUpdateUserRequest{
+		UserID: authResp.User.ID,
+		UserMetadata: map[string]interface{}{
+			"vehicle_id": fmt.Sprintf("%d", vehicle.ID),
+		},
+	})
+	if err != nil {
+		// Log warning but don't fail - the vehicle is already assigned in the database
+		s.auditService.LogAccountManagement(fleetManagerID, models.ActionCreateDriver, fmt.Sprintf("Warning: Failed to update auth metadata with vehicle_id: %v", err))
 	}
 
 	// Set vehicle_id in user object for response

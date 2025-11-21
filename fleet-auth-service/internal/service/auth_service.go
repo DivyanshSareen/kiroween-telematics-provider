@@ -312,6 +312,18 @@ func (s *authService) RegisterDriver(username, password string, fleetID int64) (
 		return nil, fmt.Errorf("failed to assign vehicle: %w", err)
 	}
 
+	// Update Supabase Auth metadata with vehicle_id for JWT token
+	_, err = s.supabaseClient.Auth().WithToken(s.config.SupabaseServiceKey).AdminUpdateUser(types.AdminUpdateUserRequest{
+		UserID: authResp.User.ID,
+		UserMetadata: map[string]interface{}{
+			"vehicle_id": fmt.Sprintf("%d", vehicle.ID),
+		},
+	})
+	if err != nil {
+		// Log warning but don't fail - the vehicle is already assigned in the database
+		s.auditService.LogAuthenticationAttempt(user.ID, models.OutcomeFailure, fmt.Sprintf("Warning: Failed to update auth metadata with vehicle_id: %v", err))
+	}
+
 	// Set vehicle_id in user object for response
 	user.VehicleID = &vehicle.ID
 

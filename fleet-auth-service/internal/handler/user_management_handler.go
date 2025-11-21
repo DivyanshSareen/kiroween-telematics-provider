@@ -73,25 +73,11 @@ func (h *UserManagementHandler) CreateDriverAccount(w http.ResponseWriter, r *ht
 	}
 
 	// Return success response with temporary password and vehicle details
+	// Using custom JSON marshaling for proper ID serialization
 	response := map[string]interface{}{
-		"message": "Driver account created successfully",
-		"driver": map[string]interface{}{
-			"id":           user.ID,
-			"username":     user.Username,
-			"full_name":    user.FullName,
-			"phone_number": user.PhoneNumber,
-			"vehicle_id":   user.VehicleID,
-			"fleet_id":     user.FleetID,
-			"role":         user.Role,
-		},
-		"vehicle": map[string]interface{}{
-			"id":    vehicle.ID,
-			"name":  vehicle.Name,
-			"make":  vehicle.Make,
-			"model": vehicle.Model,
-			"year":  vehicle.Year,
-			"vin":   vehicle.VIN,
-		},
+		"message":            "Driver account created successfully",
+		"driver":             user,
+		"vehicle":            vehicle,
 		"temporary_password": tempPassword,
 		"instructions":       "Please provide this temporary password to the driver. They should change it upon first login.",
 	}

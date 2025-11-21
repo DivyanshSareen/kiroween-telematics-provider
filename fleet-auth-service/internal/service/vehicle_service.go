@@ -35,14 +35,17 @@ func (s *vehicleService) CreateDummyVehicle(userID string, fleetID int64, driver
 	// Generate unique VIN
 	vin := s.generateVIN()
 
-	// Create vehicle with dummy data
+	// Get realistic vehicle data
+	vehicleData := s.getRealisticVehicleData()
+
+	// Create vehicle with realistic data
 	vehicle := &models.Vehicle{
 		ID:      vehicleID,
 		FleetID: fleetID,
-		Name:    fmt.Sprintf("Dummy Vehicle - %s", driverUsername),
-		Make:    "Generic",
-		Model:   "Placeholder",
-		Year:    time.Now().Year(),
+		Name:    fmt.Sprintf("%s %s %s - %s", vehicleData.Make, vehicleData.Model, fmt.Sprintf("%d", vehicleData.Year), driverUsername),
+		Make:    vehicleData.Make,
+		Model:   vehicleData.Model,
+		Year:    vehicleData.Year,
 		VIN:     vin,
 	}
 
@@ -50,6 +53,7 @@ func (s *vehicleService) CreateDummyVehicle(userID string, fleetID int64, driver
 	vehicleInsert := map[string]interface{}{
 		"id":       vehicle.ID,
 		"fleet_id": vehicle.FleetID,
+		"user_id":  userID, // Set the driver ID
 		"name":     vehicle.Name,
 		"make":     vehicle.Make,
 		"model":    vehicle.Model,
@@ -64,7 +68,7 @@ func (s *vehicleService) CreateDummyVehicle(userID string, fleetID int64, driver
 	}
 
 	// Log successful vehicle creation
-	s.auditService.LogAccountManagement(userID, "create_dummy_vehicle", fmt.Sprintf("Created dummy vehicle %d (VIN: %s) for driver %s in fleet %d", vehicle.ID, vehicle.VIN, driverUsername, fleetID))
+	s.auditService.LogAccountManagement(userID, "create_dummy_vehicle", fmt.Sprintf("Created vehicle %d (%s %s %d, VIN: %s) for driver %s in fleet %d", vehicle.ID, vehicle.Make, vehicle.Model, vehicle.Year, vehicle.VIN, driverUsername, fleetID))
 
 	// Return the vehicle object we created (database will have set created_at, but we don't need it for the response)
 	return vehicle, nil
@@ -98,4 +102,24 @@ func (s *vehicleService) generateVIN() string {
 
 	// Format: DUMMY + timestamp + random chars (total 17 characters)
 	return fmt.Sprintf("DUMMY%d%s", timestamp, string(randomChars))
+}
+
+// vehicleSpec represents a vehicle make/model/year combination
+type vehicleSpec struct {
+	Make  string
+	Model string
+	Year  int
+}
+
+// getRealisticVehicleData returns a random realistic vehicle specification
+// Rotates between two common commercial vehicle types
+func (s *vehicleService) getRealisticVehicleData() vehicleSpec {
+	vehicles := []vehicleSpec{
+		{Make: "Ford", Model: "Transit", Year: 2022},
+		{Make: "Mercedes-Benz", Model: "Sprinter", Year: 2023},
+	}
+
+	// Use timestamp-based selection for deterministic but varied results
+	index := int(time.Now().UnixNano()/1000000) % len(vehicles)
+	return vehicles[index]
 }

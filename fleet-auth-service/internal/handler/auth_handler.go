@@ -5,6 +5,7 @@ import (
 	"fleet-auth-service/internal/models"
 	"fleet-auth-service/internal/service"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-playground/validator/v10"
@@ -83,7 +84,7 @@ func (h *AuthHandler) RegisterDriver(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Username string `json:"username" validate:"required"`
 		Password string `json:"password" validate:"required,min=8"`
-		FleetID  int64  `json:"fleet_id" validate:"required"`
+		FleetID  string `json:"fleet_id" validate:"required"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -97,8 +98,15 @@ func (h *AuthHandler) RegisterDriver(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Parse fleet_id from string to int64
+	fleetID, err := strconv.ParseInt(req.FleetID, 10, 64)
+	if err != nil {
+		h.writeErrorResponse(w, http.StatusBadRequest, "INVALID_FLEET_ID", "Invalid fleet_id format", err.Error())
+		return
+	}
+
 	// Register driver
-	registrationResp, err := h.authService.RegisterDriver(req.Username, req.Password, req.FleetID)
+	registrationResp, err := h.authService.RegisterDriver(req.Username, req.Password, fleetID)
 	if err != nil {
 		if strings.Contains(err.Error(), "password validation failed") {
 			h.writeErrorResponse(w, http.StatusBadRequest, "WEAK_PASSWORD", "Password does not meet complexity requirements", err.Error())
@@ -112,28 +120,19 @@ func (h *AuthHandler) RegisterDriver(w http.ResponseWriter, r *http.Request) {
 			h.writeErrorResponse(w, http.StatusInternalServerError, "VEHICLE_CREATION_FAILED", "Failed to create vehicle for driver", err.Error())
 			return
 		}
-		h.writeErrorResponse(w, http.StatusInternalServerError, "REGISTRATION_FAILED", "Registration failed", err.Error())
+		if strings.Contains(err.Error(), "foreign key constraint") || strings.Contains(err.Error(), "fk_users_fleet_id") {
+			h.writeErrorResponse(w, http.StatusBadRequest, "INVALID_FLEET_ID", "Fleet ID does not exist", err.Error())
+			return
+		}
+		h.writeErrorResponse(w, http.StatusInternalServerError, "ACCOUNT_CREATION_FAILED", "Failed to create driver account", err.Error())
 		return
 	}
 
-	// Build response with vehicle details
+	// Build response with vehicle details (using custom JSON marshaling for proper ID serialization)
 	response := map[string]interface{}{
 		"message": "Driver registered successfully",
-		"user": map[string]interface{}{
-			"id":         registrationResp.User.ID,
-			"username":   registrationResp.User.Username,
-			"role":       registrationResp.User.Role,
-			"fleet_id":   registrationResp.User.FleetID,
-			"vehicle_id": registrationResp.User.VehicleID,
-		},
-		"vehicle": map[string]interface{}{
-			"id":    registrationResp.Vehicle.ID,
-			"name":  registrationResp.Vehicle.Name,
-			"make":  registrationResp.Vehicle.Make,
-			"model": registrationResp.Vehicle.Model,
-			"year":  registrationResp.Vehicle.Year,
-			"vin":   registrationResp.Vehicle.VIN,
-		},
+		"user":    registrationResp.User,
+		"vehicle": registrationResp.Vehicle,
 	}
 
 	h.writeJSONResponse(w, http.StatusCreated, response)
