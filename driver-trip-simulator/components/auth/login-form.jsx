@@ -9,8 +9,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export function LoginForm({ onSuccess }) {
   const { login } = useAuth();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('dwight');
+  const [password, setPassword] = useState('Le3&FqhcNF9Y');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 

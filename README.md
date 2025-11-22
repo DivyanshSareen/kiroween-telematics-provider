@@ -60,14 +60,14 @@ graph TB
 ## 🚀 Live Deployments
 
 ### Frontend Applications
-- **Fleet Manager Dashboard**: [https://kiroween-telematics-provider.vercel.app/](https://kiroween-telematics-provider.vercel.app/)
-- **Driver Trip Simulator**: [https://driver-dashboard-phi.vercel.app/](https://driver-dashboard-phi.vercel.app/)
+- **Fleet Manager Dashboard**: [https://fleet-manager-dashboard.vercel.app/](https://fleet-manager-dashboard.vercel.app/)
+- **Driver Trip Simulator**: [https://driver-sim-dashboard.vercel.app/](https://driver-sim-dashboard.vercel.app/)
 
 ### Backend Services (Deployed on Render - Free Tier)
-- **Fleet Auth Service** - Authentication & User Management
-- **Vehicle Telematics API** - GPS Data Ingestion
-- **Fleet Dashboard API** - Fleet Management Operations
-- **Trip Insights Service** - Trip Analytics & Processing
+- **Fleet Auth Service**: [https://fleet-auth-service.onrender.com](https://fleet-auth-service.onrender.com) - Authentication & User Management
+- **Vehicle Telematics API**: [https://vehicle-telematics-api.onrender.com](https://vehicle-telematics-api.onrender.com) - GPS Data Ingestion
+- **Fleet Dashboard API**: [https://fleet-dashboard-api.onrender.com](https://fleet-dashboard-api.onrender.com) - Fleet Management Operations
+- **Trip Insights Service**: [https://insight-generator-service.onrender.com](https://insight-generator-service.onrender.com) - Trip Analytics & Processing
 
 **Note**: Services are hosted on Render's free tier and kept active with cron job pings to prevent cold starts.
 
@@ -83,14 +83,20 @@ graph TB
 
 ### Fleet Manager Account
 ```
-Email: [TO BE ADDED]
-Password: [TO BE ADDED]
+Email: regional_manager@gmail.com
+Password: Manager123!
 ```
 
-### Driver Account
+### Driver Accounts
 ```
-Email: [TO BE ADDED]
-Password: [TO BE ADDED]
+Username: dwight
+Password: Le3&FqhcNF9Y
+
+Username: jim
+Password: Oo9&wcrlezqO
+
+Username: pam
+Password: Ny3!Y#PnLt*a
 ```
 
 ---

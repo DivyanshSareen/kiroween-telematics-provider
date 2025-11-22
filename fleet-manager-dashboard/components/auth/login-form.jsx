@@ -28,8 +28,8 @@ export function LoginForm() {
   const { login } = useAuth();
   
   const [formData, setFormData] = useState({
-    email: '',
-    password: '',
+    email: 'regional_manager@gmail.com',
+    password: 'Manager123!',
   });
   
   const [errors, setErrors] = useState({});
