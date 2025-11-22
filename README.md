@@ -3,6 +3,7 @@
 **Kiroween Hackathon Submission**
 
 A comprehensive fleet management system with real-time GPS tracking, trip analytics, and driver simulation capabilities. Built with microservices architecture and modern web technologies.
+<img width="1878" height="760" alt="image" src="https://github.com/user-attachments/assets/72090d4a-8fb1-4377-8907-e7c6421b4128" />
 
 ---
 
