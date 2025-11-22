@@ -7,7 +7,7 @@ This guide provides step-by-step instructions for testing the Fleet Management &
 ## 🔗 Application Links
 
 ### Fleet Manager Dashboard
-**URL**: https://vercel.com/divyanshsareen1s-projects/kiroween-telematics-provider
+**URL**: https://kiroween-telematics-provider.vercel.app/
 
 Use this application to:
 - View fleet overview and statistics
@@ -16,7 +16,7 @@ Use this application to:
 - View trip history and analytics
 
 ### Driver Trip Simulator
-**URL**: https://vercel.com/divyanshsareen1s-projects/driver-dashboard
+**URL**: https://driver-dashboard-phi.vercel.app/
 
 Use this application to:
 - Simulate driver trips

@@ -6,6 +6,30 @@
 import { get } from './api';
 
 /**
+ * Trigger manual trip insights processing
+ * @returns {Promise<Object>} Processing result
+ * @throws {Error} If request fails
+ */
+export async function triggerInsightsProcessing() {
+  try {
+    const response = await fetch('https://insight-generator-service.onrender.com/api/v1/trips/process', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Failed to trigger insights processing: ${response.statusText}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    throw new Error(error.message || 'Failed to trigger insights processing');
+  }
+}
+
+/**
  * Get paginated list of trips
  * @param {number} page - Page number (default: 1)
  * @param {number} pageSize - Items per page (default: 20)
@@ -64,4 +88,5 @@ export async function getTripById(tripId) {
 export const tripService = {
   getTrips,
   getTripById,
+  triggerInsightsProcessing,
 };

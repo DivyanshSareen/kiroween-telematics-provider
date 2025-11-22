@@ -60,8 +60,8 @@ graph TB
 ## 🚀 Live Deployments
 
 ### Frontend Applications
-- **Fleet Manager Dashboard**: [https://vercel.com/divyanshsareen1s-projects/kiroween-telematics-provider](https://vercel.com/divyanshsareen1s-projects/kiroween-telematics-provider)
-- **Driver Trip Simulator**: [https://vercel.com/divyanshsareen1s-projects/driver-dashboard](https://vercel.com/divyanshsareen1s-projects/driver-dashboard)
+- **Fleet Manager Dashboard**: [https://kiroween-telematics-provider.vercel.app/](https://kiroween-telematics-provider.vercel.app/)
+- **Driver Trip Simulator**: [https://driver-dashboard-phi.vercel.app/](https://driver-dashboard-phi.vercel.app/)
 
 ### Backend Services (Deployed on Render - Free Tier)
 - **Fleet Auth Service** - Authentication & User Management
