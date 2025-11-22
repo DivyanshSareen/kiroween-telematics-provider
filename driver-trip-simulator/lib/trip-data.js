@@ -2,6 +2,7 @@
  * Trip Data Module
  * Contains four predefined trip routes with GPS points and metadata
  * Data sourced from actual GPS pings in the database
+ * Timestamps adjusted for realistic driving speeds (50-100 km/h)
  */
 
 /**
@@ -10,224 +11,948 @@
  */
 export const TRIPS = [
   {
-    id: 1,
-    name: "Connecticut to Pennsylvania Cross-State",
-    description: "Long-distance route from Connecticut through New York to Pennsylvania",
-    daysAgo: 1,
-    startLocation: "Hartford, CT",
-    endLocation: "Eastern Pennsylvania",
-    gpsPoints: [
-      { latitude: 41.88777700, longitude: -72.30861100, timestamp: "2024-01-01T09:49:23.000Z" },
-      { latitude: 41.85472200, longitude: -72.38361100, timestamp: "2024-01-01T09:56:00.000Z" },
-      { latitude: 41.82888800, longitude: -72.47805500, timestamp: "2024-01-01T09:59:27.000Z" },
-      { latitude: 41.78750000, longitude: -72.56527700, timestamp: "2024-01-01T10:04:29.000Z" },
-      { latitude: 41.76833300, longitude: -72.65833300, timestamp: "2024-01-01T10:09:32.000Z" },
-      { latitude: 41.75000000, longitude: -72.72277700, timestamp: "2024-01-01T10:14:36.000Z" },
-      { latitude: 41.72166600, longitude: -72.79333300, timestamp: "2024-01-01T10:19:37.000Z" },
-      { latitude: 41.66611100, longitude: -72.84611100, timestamp: "2024-01-01T10:24:40.000Z" },
-      { latitude: 41.60194400, longitude: -72.90250000, timestamp: "2024-01-01T10:29:41.000Z" },
-      { latitude: 41.54416600, longitude: -72.94305500, timestamp: "2024-01-01T10:34:45.000Z" },
-      { latitude: 41.54472200, longitude: -73.02583300, timestamp: "2024-01-01T10:39:44.000Z" },
-      { latitude: 41.51000000, longitude: -73.04694400, timestamp: "2024-01-01T10:44:55.000Z" },
-      { latitude: 41.44666600, longitude: -73.06750000, timestamp: "2024-01-01T10:49:50.000Z" },
-      { latitude: 41.37972200, longitude: -73.08111100, timestamp: "2024-01-01T10:54:51.000Z" },
-      { latitude: 41.31472200, longitude: -73.08638800, timestamp: "2024-01-01T10:59:53.000Z" },
-      { latitude: 41.26166600, longitude: -73.13416600, timestamp: "2024-01-01T11:04:55.000Z" },
-      { latitude: 41.23472200, longitude: -73.15472200, timestamp: "2024-01-01T11:09:56.000Z" },
-      { latitude: 41.17750000, longitude: -73.19527700, timestamp: "2024-01-01T11:15:01.000Z" },
-      { latitude: 41.14861100, longitude: -73.25194400, timestamp: "2024-01-01T11:20:01.000Z" },
-      { latitude: 41.14333300, longitude: -73.26777700, timestamp: "2024-01-01T11:23:10.000Z" },
-      { latitude: 41.12305500, longitude: -73.31611100, timestamp: "2024-01-01T11:25:59.000Z" },
-      { latitude: 41.12277700, longitude: -73.33527700, timestamp: "2024-01-01T11:31:04.000Z" },
-      { latitude: 41.12138800, longitude: -73.36277700, timestamp: "2024-01-01T11:36:04.000Z" },
-      { latitude: 41.11777700, longitude: -73.38250000, timestamp: "2024-01-01T11:41:08.000Z" },
-      { latitude: 41.10833300, longitude: -73.40638800, timestamp: "2024-01-01T11:46:08.000Z" },
-      { latitude: 41.10472200, longitude: -73.42833300, timestamp: "2024-01-01T11:51:12.000Z" },
-      { latitude: 41.06805500, longitude: -73.49472200, timestamp: "2024-01-01T11:56:16.000Z" },
-      { latitude: 41.05027700, longitude: -73.53472200, timestamp: "2024-01-01T12:01:17.000Z" },
-      { latitude: 41.03527700, longitude: -73.59527700, timestamp: "2024-01-01T12:06:20.000Z" },
-      { latitude: 41.00972200, longitude: -73.64444400, timestamp: "2024-01-01T12:11:21.000Z" },
-      { latitude: 40.99722200, longitude: -73.65638800, timestamp: "2024-01-01T12:21:27.000Z" },
-      { latitude: 41.00277700, longitude: -73.69194400, timestamp: "2024-01-01T12:26:23.000Z" },
-      { latitude: 41.03027700, longitude: -73.74416600, timestamp: "2024-01-01T12:31:26.000Z" },
-      { latitude: 41.05916600, longitude: -73.82694400, timestamp: "2024-01-01T12:36:27.000Z" },
-      { latitude: 41.07111100, longitude: -73.91055500, timestamp: "2024-01-01T12:41:29.000Z" },
-      { latitude: 41.07527700, longitude: -73.91972200, timestamp: "2024-01-01T12:44:20.000Z" },
-      { latitude: 41.09055500, longitude: -73.92861100, timestamp: "2024-01-01T12:47:12.000Z" },
-      { latitude: 41.10083300, longitude: -73.96611100, timestamp: "2024-01-01T12:52:17.000Z" },
-      { latitude: 41.09750000, longitude: -74.04055500, timestamp: "2024-01-01T12:57:20.000Z" },
-      { latitude: 41.11972200, longitude: -74.12805500, timestamp: "2024-01-01T13:04:10.000Z" },
-      { latitude: 41.08333300, longitude: -74.16888800, timestamp: "2024-01-01T13:09:22.000Z" },
-      { latitude: 41.04444400, longitude: -74.19166600, timestamp: "2024-01-01T13:14:25.000Z" },
-      { latitude: 41.02388800, longitude: -74.27277700, timestamp: "2024-01-01T13:19:28.000Z" },
-      { latitude: 40.96833300, longitude: -74.32722200, timestamp: "2024-01-01T13:24:26.000Z" },
-      { latitude: 40.90972200, longitude: -74.38888800, timestamp: "2024-01-01T13:29:26.000Z" },
-      { latitude: 40.84805500, longitude: -74.42750000, timestamp: "2024-01-01T13:34:30.000Z" },
-      { latitude: 40.78694400, longitude: -74.46944400, timestamp: "2024-01-01T13:39:34.000Z" },
-      { latitude: 40.73388800, longitude: -74.53722200, timestamp: "2024-01-01T13:44:34.000Z" },
-      { latitude: 40.67611100, longitude: -74.60583300, timestamp: "2024-01-01T13:49:37.000Z" },
-      { latitude: 40.64388800, longitude: -74.67111100, timestamp: "2024-01-01T13:54:41.000Z" },
-      { latitude: 40.65083300, longitude: -74.74972200, timestamp: "2024-01-01T13:59:42.000Z" },
-      { latitude: 40.64722200, longitude: -74.84333300, timestamp: "2024-01-01T14:04:46.000Z" },
-      { latitude: 40.63194400, longitude: -74.92638800, timestamp: "2024-01-01T14:09:45.000Z" },
-      { latitude: 40.64861100, longitude: -75.01194400, timestamp: "2024-01-01T14:14:49.000Z" },
-      { latitude: 40.66833300, longitude: -75.09805500, timestamp: "2024-01-01T14:19:53.000Z" },
-      { latitude: 40.66305500, longitude: -75.17333300, timestamp: "2024-01-01T14:24:51.000Z" },
-      { latitude: 40.67027700, longitude: -75.21583300, timestamp: "2024-01-01T14:27:55.000Z" },
-      { latitude: 40.65805500, longitude: -75.23611100, timestamp: "2024-01-01T14:32:58.000Z" },
-      { latitude: 40.68333300, longitude: -75.29583300, timestamp: "2024-01-01T14:38:02.000Z" },
-      { latitude: 40.69111100, longitude: -75.33555500, timestamp: "2024-01-01T14:43:03.000Z" },
-      { latitude: 40.68972200, longitude: -75.36666600, timestamp: "2024-01-01T14:48:04.000Z" }
+    "id": 1,
+    "name": "Connecticut to Pennsylvania Cross-State",
+    "description": "Long-distance route from Connecticut through New York to Pennsylvania",
+    "daysAgo": 1,
+    "startLocation": "Hartford, CT",
+    "endLocation": "Eastern Pennsylvania",
+    "gpsPoints": [
+      {
+        "latitude": 41.887777,
+        "longitude": -72.308611,
+        "timestamp": "2024-01-01T09:49:23.000Z"
+      },
+      {
+        "latitude": 41.854722,
+        "longitude": -72.383611,
+        "timestamp": "2024-01-01T09:55:34.122Z"
+      },
+      {
+        "latitude": 41.828888,
+        "longitude": -72.478055,
+        "timestamp": "2024-01-01T10:02:42.745Z"
+      },
+      {
+        "latitude": 41.7875,
+        "longitude": -72.565277,
+        "timestamp": "2024-01-01T10:10:03.475Z"
+      },
+      {
+        "latitude": 41.768333,
+        "longitude": -72.658333,
+        "timestamp": "2024-01-01T10:16:55.175Z"
+      },
+      {
+        "latitude": 41.75,
+        "longitude": -72.722777,
+        "timestamp": "2024-01-01T10:21:49.392Z"
+      },
+      {
+        "latitude": 41.721666,
+        "longitude": -72.793333,
+        "timestamp": "2024-01-01T10:27:31.308Z"
+      },
+      {
+        "latitude": 41.666111,
+        "longitude": -72.846111,
+        "timestamp": "2024-01-01T10:34:00.823Z"
+      },
+      {
+        "latitude": 41.601944,
+        "longitude": -72.9025,
+        "timestamp": "2024-01-01T10:41:19.839Z"
+      },
+      {
+        "latitude": 41.544166,
+        "longitude": -72.943055,
+        "timestamp": "2024-01-01T10:47:33.031Z"
+      },
+      {
+        "latitude": 41.544722,
+        "longitude": -73.025833,
+        "timestamp": "2024-01-01T10:53:27.337Z"
+      },
+      {
+        "latitude": 41.51,
+        "longitude": -73.046944,
+        "timestamp": "2024-01-01T10:57:05.499Z"
+      },
+      {
+        "latitude": 41.446666,
+        "longitude": -73.0675,
+        "timestamp": "2024-01-01T11:03:18.234Z"
+      },
+      {
+        "latitude": 41.379722,
+        "longitude": -73.081111,
+        "timestamp": "2024-01-01T11:09:45.484Z"
+      },
+      {
+        "latitude": 41.314722,
+        "longitude": -73.086388,
+        "timestamp": "2024-01-01T11:15:57.882Z"
+      },
+      {
+        "latitude": 41.261666,
+        "longitude": -73.134166,
+        "timestamp": "2024-01-01T11:22:04.219Z"
+      },
+      {
+        "latitude": 41.234722,
+        "longitude": -73.154722,
+        "timestamp": "2024-01-01T11:25:01.849Z"
+      },
+      {
+        "latitude": 41.1775,
+        "longitude": -73.195277,
+        "timestamp": "2024-01-01T11:31:12.690Z"
+      },
+      {
+        "latitude": 41.148611,
+        "longitude": -73.251944,
+        "timestamp": "2024-01-01T11:36:07.325Z"
+      },
+      {
+        "latitude": 41.143333,
+        "longitude": -73.267777,
+        "timestamp": "2024-01-01T11:37:51.714Z"
+      },
+      {
+        "latitude": 41.123055,
+        "longitude": -73.316111,
+        "timestamp": "2024-01-01T11:41:50.013Z"
+      },
+      {
+        "latitude": 41.122777,
+        "longitude": -73.335277,
+        "timestamp": "2024-01-01T11:43:45.623Z"
+      },
+      {
+        "latitude": 41.121388,
+        "longitude": -73.362777,
+        "timestamp": "2024-01-01T11:45:44.355Z"
+      },
+      {
+        "latitude": 41.117777,
+        "longitude": -73.3825,
+        "timestamp": "2024-01-01T11:47:46.772Z"
+      },
+      {
+        "latitude": 41.108333,
+        "longitude": -73.406388,
+        "timestamp": "2024-01-01T11:49:43.001Z"
+      },
+      {
+        "latitude": 41.104722,
+        "longitude": -73.428333,
+        "timestamp": "2024-01-01T11:51:58.503Z"
+      },
+      {
+        "latitude": 41.068055,
+        "longitude": -73.494722,
+        "timestamp": "2024-01-01T11:57:53.255Z"
+      },
+      {
+        "latitude": 41.050277,
+        "longitude": -73.534722,
+        "timestamp": "2024-01-01T12:01:13.467Z"
+      },
+      {
+        "latitude": 41.035277,
+        "longitude": -73.595277,
+        "timestamp": "2024-01-01T12:05:48.370Z"
+      },
+      {
+        "latitude": 41.009722,
+        "longitude": -73.644444,
+        "timestamp": "2024-01-01T12:10:05.962Z"
+      },
+      {
+        "latitude": 40.997222,
+        "longitude": -73.656388,
+        "timestamp": "2024-01-01T12:12:09.342Z"
+      },
+      {
+        "latitude": 41.002777,
+        "longitude": -73.691944,
+        "timestamp": "2024-01-01T12:14:46.050Z"
+      },
+      {
+        "latitude": 41.030277,
+        "longitude": -73.744166,
+        "timestamp": "2024-01-01T12:19:20.829Z"
+      },
+      {
+        "latitude": 41.059166,
+        "longitude": -73.826944,
+        "timestamp": "2024-01-01T12:25:54.216Z"
+      },
+      {
+        "latitude": 41.071111,
+        "longitude": -73.910555,
+        "timestamp": "2024-01-01T12:32:01.128Z"
+      },
+      {
+        "latitude": 41.075277,
+        "longitude": -73.919722,
+        "timestamp": "2024-01-01T12:33:05.731Z"
+      },
+      {
+        "latitude": 41.090555,
+        "longitude": -73.928611,
+        "timestamp": "2024-01-01T12:35:19.292Z"
+      },
+      {
+        "latitude": 41.100833,
+        "longitude": -73.966111,
+        "timestamp": "2024-01-01T12:38:11.258Z"
+      },
+      {
+        "latitude": 41.0975,
+        "longitude": -74.040555,
+        "timestamp": "2024-01-01T12:43:32.631Z"
+      },
+      {
+        "latitude": 41.119722,
+        "longitude": -74.128055,
+        "timestamp": "2024-01-01T12:50:10.488Z"
+      },
+      {
+        "latitude": 41.083333,
+        "longitude": -74.168888,
+        "timestamp": "2024-01-01T12:54:43.003Z"
+      },
+      {
+        "latitude": 41.044444,
+        "longitude": -74.191666,
+        "timestamp": "2024-01-01T12:58:46.114Z"
+      },
+      {
+        "latitude": 41.023888,
+        "longitude": -74.272777,
+        "timestamp": "2024-01-01T13:04:55.216Z"
+      },
+      {
+        "latitude": 40.968333,
+        "longitude": -74.327222,
+        "timestamp": "2024-01-01T13:11:30.377Z"
+      },
+      {
+        "latitude": 40.909722,
+        "longitude": -74.388888,
+        "timestamp": "2024-01-01T13:18:38.516Z"
+      },
+      {
+        "latitude": 40.848055,
+        "longitude": -74.4275,
+        "timestamp": "2024-01-01T13:25:08.687Z"
+      },
+      {
+        "latitude": 40.786944,
+        "longitude": -74.469444,
+        "timestamp": "2024-01-01T13:31:42.489Z"
+      },
+      {
+        "latitude": 40.733888,
+        "longitude": -74.537222,
+        "timestamp": "2024-01-01T13:38:44.680Z"
+      },
+      {
+        "latitude": 40.676111,
+        "longitude": -74.605833,
+        "timestamp": "2024-01-01T13:46:09.242Z"
+      },
+      {
+        "latitude": 40.643888,
+        "longitude": -74.671111,
+        "timestamp": "2024-01-01T13:51:47.097Z"
+      },
+      {
+        "latitude": 40.650833,
+        "longitude": -74.749722,
+        "timestamp": "2024-01-01T13:57:30.485Z"
+      },
+      {
+        "latitude": 40.647222,
+        "longitude": -74.843333,
+        "timestamp": "2024-01-01T14:04:17.167Z"
+      },
+      {
+        "latitude": 40.631944,
+        "longitude": -74.926388,
+        "timestamp": "2024-01-01T14:10:28.013Z"
+      },
+      {
+        "latitude": 40.648611,
+        "longitude": -75.011944,
+        "timestamp": "2024-01-01T14:16:51.309Z"
+      },
+      {
+        "latitude": 40.668333,
+        "longitude": -75.098055,
+        "timestamp": "2024-01-01T14:23:21.526Z"
+      },
+      {
+        "latitude": 40.663055,
+        "longitude": -75.173333,
+        "timestamp": "2024-01-01T14:28:49.451Z"
+      },
+      {
+        "latitude": 40.670277,
+        "longitude": -75.215833,
+        "timestamp": "2024-01-01T14:31:58.369Z"
+      },
+      {
+        "latitude": 40.658055,
+        "longitude": -75.236111,
+        "timestamp": "2024-01-01T14:33:50.717Z"
+      },
+      {
+        "latitude": 40.683333,
+        "longitude": -75.295833,
+        "timestamp": "2024-01-01T14:38:47.358Z"
+      },
+      {
+        "latitude": 40.691111,
+        "longitude": -75.335555,
+        "timestamp": "2024-01-01T14:41:45.254Z"
+      },
+      {
+        "latitude": 40.689722,
+        "longitude": -75.366666,
+        "timestamp": "2024-01-01T14:44:00.387Z"
+      }
     ]
   },
   {
-    id: 2,
-    name: "Pennsylvania Morning Commute",
-    description: "Early morning route through Pennsylvania countryside",
-    daysAgo: 2,
-    startLocation: "Scranton, PA",
-    endLocation: "Philadelphia, PA",
-    gpsPoints: [
-      { latitude: 40.94138800, longitude: -76.02833300, timestamp: "2024-01-01T05:38:28.000Z" },
-      { latitude: 40.99833300, longitude: -76.01000000, timestamp: "2024-01-01T05:43:30.000Z" },
-      { latitude: 41.05027700, longitude: -75.98638800, timestamp: "2024-01-01T05:48:33.000Z" },
-      { latitude: 41.05944400, longitude: -75.88166600, timestamp: "2024-01-01T05:53:34.000Z" },
-      { latitude: 41.05666600, longitude: -75.78361100, timestamp: "2024-01-01T05:58:37.000Z" },
-      { latitude: 41.06666600, longitude: -75.70166600, timestamp: "2024-01-01T06:08:48.000Z" },
-      { latitude: 40.98027700, longitude: -75.62888800, timestamp: "2024-01-01T06:13:41.000Z" },
-      { latitude: 40.96166600, longitude: -75.63138800, timestamp: "2024-01-01T06:17:08.000Z" },
-      { latitude: 40.88611100, longitude: -75.65166600, timestamp: "2024-01-01T06:20:02.000Z" },
-      { latitude: 40.81111100, longitude: -75.67277700, timestamp: "2024-01-01T06:25:03.000Z" },
-      { latitude: 40.75277700, longitude: -75.63527700, timestamp: "2024-01-01T06:30:02.000Z" },
-      { latitude: 40.60944400, longitude: -75.57611100, timestamp: "2024-01-01T06:39:30.000Z" },
-      { latitude: 40.57277700, longitude: -75.55777700, timestamp: "2024-01-01T06:44:32.000Z" },
-      { latitude: 40.54027700, longitude: -75.52861100, timestamp: "2024-01-01T06:49:34.000Z" },
-      { latitude: 40.48500000, longitude: -75.46416600, timestamp: "2024-01-01T06:54:38.000Z" },
-      { latitude: 40.41361100, longitude: -75.41416600, timestamp: "2024-01-01T06:59:39.000Z" },
-      { latitude: 40.34250000, longitude: -75.38638800, timestamp: "2024-01-01T07:04:46.000Z" },
-      { latitude: 40.32750000, longitude: -75.37972200, timestamp: "2024-01-01T07:07:45.000Z" },
-      { latitude: 40.25194400, longitude: -75.34750000, timestamp: "2024-01-01T07:10:34.000Z" },
-      { latitude: 40.17833300, longitude: -75.30916600, timestamp: "2024-01-01T07:15:37.000Z" },
-      { latitude: 40.10777700, longitude: -75.28555500, timestamp: "2024-01-01T07:20:39.000Z" },
-      { latitude: 40.05833300, longitude: -75.32888800, timestamp: "2024-01-01T07:25:39.000Z" },
-      { latitude: 40.00777700, longitude: -75.35500000, timestamp: "2024-01-01T07:30:43.000Z" },
-      { latitude: 39.96333300, longitude: -75.33416600, timestamp: "2024-01-01T07:36:02.000Z" },
-      { latitude: 39.92416600, longitude: -75.36250000, timestamp: "2024-01-01T07:38:49.000Z" },
-      { latitude: 39.91388800, longitude: -75.34416600, timestamp: "2024-01-01T07:43:51.000Z" },
-      { latitude: 39.90861100, longitude: -75.33055500, timestamp: "2024-01-01T07:48:55.000Z" }
+    "id": 2,
+    "name": "Pennsylvania Morning Commute",
+    "description": "Early morning route through Pennsylvania countryside",
+    "daysAgo": 2,
+    "startLocation": "Scranton, PA",
+    "endLocation": "Philadelphia, PA",
+    "gpsPoints": [
+      {
+        "latitude": 40.941388,
+        "longitude": -76.028333,
+        "timestamp": "2024-01-01T05:38:28.000Z"
+      },
+      {
+        "latitude": 40.998333,
+        "longitude": -76.01,
+        "timestamp": "2024-01-01T05:44:03.128Z"
+      },
+      {
+        "latitude": 41.050277,
+        "longitude": -75.986388,
+        "timestamp": "2024-01-01T05:49:17.156Z"
+      },
+      {
+        "latitude": 41.059444,
+        "longitude": -75.881666,
+        "timestamp": "2024-01-01T05:56:51.779Z"
+      },
+      {
+        "latitude": 41.056666,
+        "longitude": -75.783611,
+        "timestamp": "2024-01-01T06:03:54.897Z"
+      },
+      {
+        "latitude": 41.066666,
+        "longitude": -75.701666,
+        "timestamp": "2024-01-01T06:09:52.828Z"
+      },
+      {
+        "latitude": 40.980277,
+        "longitude": -75.628888,
+        "timestamp": "2024-01-01T06:16:42.581Z"
+      },
+      {
+        "latitude": 40.961666,
+        "longitude": -75.631388,
+        "timestamp": "2024-01-01T06:18:29.555Z"
+      },
+      {
+        "latitude": 40.886111,
+        "longitude": -75.651666,
+        "timestamp": "2024-01-01T06:25:50.418Z"
+      },
+      {
+        "latitude": 40.811111,
+        "longitude": -75.672777,
+        "timestamp": "2024-01-01T06:33:08.927Z"
+      },
+      {
+        "latitude": 40.752777,
+        "longitude": -75.635277,
+        "timestamp": "2024-01-01T06:39:19.937Z"
+      },
+      {
+        "latitude": 40.609444,
+        "longitude": -75.576111,
+        "timestamp": "2024-01-01T06:49:21.156Z"
+      },
+      {
+        "latitude": 40.572777,
+        "longitude": -75.557777,
+        "timestamp": "2024-01-01T06:53:05.446Z"
+      },
+      {
+        "latitude": 40.540277,
+        "longitude": -75.528611,
+        "timestamp": "2024-01-01T06:56:50.390Z"
+      },
+      {
+        "latitude": 40.485,
+        "longitude": -75.464166,
+        "timestamp": "2024-01-01T07:03:52.795Z"
+      },
+      {
+        "latitude": 40.413611,
+        "longitude": -75.414166,
+        "timestamp": "2024-01-01T07:11:35.404Z"
+      },
+      {
+        "latitude": 40.3425,
+        "longitude": -75.386388,
+        "timestamp": "2024-01-01T07:18:39.682Z"
+      },
+      {
+        "latitude": 40.3275,
+        "longitude": -75.379722,
+        "timestamp": "2024-01-01T07:20:46.475Z"
+      },
+      {
+        "latitude": 40.251944,
+        "longitude": -75.3475,
+        "timestamp": "2024-01-01T07:28:20.835Z"
+      },
+      {
+        "latitude": 40.178333,
+        "longitude": -75.309166,
+        "timestamp": "2024-01-01T07:35:53.850Z"
+      },
+      {
+        "latitude": 40.107777,
+        "longitude": -75.285555,
+        "timestamp": "2024-01-01T07:42:50.324Z"
+      },
+      {
+        "latitude": 40.058333,
+        "longitude": -75.328888,
+        "timestamp": "2024-01-01T07:48:30.757Z"
+      },
+      {
+        "latitude": 40.007777,
+        "longitude": -75.355,
+        "timestamp": "2024-01-01T07:53:41.653Z"
+      },
+      {
+        "latitude": 39.963333,
+        "longitude": -75.334166,
+        "timestamp": "2024-01-01T07:58:11.707Z"
+      },
+      {
+        "latitude": 39.924166,
+        "longitude": -75.3625,
+        "timestamp": "2024-01-01T08:02:27.829Z"
+      },
+      {
+        "latitude": 39.913888,
+        "longitude": -75.344166,
+        "timestamp": "2024-01-01T08:04:47.271Z"
+      },
+      {
+        "latitude": 39.908611,
+        "longitude": -75.330555,
+        "timestamp": "2024-01-01T08:06:20.925Z"
+      }
     ]
   },
   {
-    id: 3,
-    name: "Maine to Massachusetts Interstate",
-    description: "Interstate highway route from Portland, ME to Connecticut border",
-    daysAgo: 3,
-    startLocation: "Portland, ME",
-    endLocation: "Hartford, CT",
-    gpsPoints: [
-      { latitude: 43.66222200, longitude: -70.65388800, timestamp: "2024-01-01T14:12:07.000Z" },
-      { latitude: 43.63500000, longitude: -70.63722200, timestamp: "2024-01-01T14:17:09.000Z" },
-      { latitude: 43.60194400, longitude: -70.58666600, timestamp: "2024-01-01T14:22:13.000Z" },
-      { latitude: 43.59861100, longitude: -70.54555500, timestamp: "2024-01-01T14:27:12.000Z" },
-      { latitude: 43.59500000, longitude: -70.52833300, timestamp: "2024-01-01T14:32:13.000Z" },
-      { latitude: 43.52694400, longitude: -70.46555500, timestamp: "2024-01-01T14:37:16.000Z" },
-      { latitude: 43.52027700, longitude: -70.44861100, timestamp: "2024-01-01T14:42:18.000Z" },
-      { latitude: 43.46916600, longitude: -70.51361100, timestamp: "2024-01-01T14:52:21.000Z" },
-      { latitude: 43.39944400, longitude: -70.56555500, timestamp: "2024-01-01T14:57:25.000Z" },
-      { latitude: 43.32555500, longitude: -70.60666600, timestamp: "2024-01-01T15:02:25.000Z" },
-      { latitude: 43.24805500, longitude: -70.62527700, timestamp: "2024-01-01T15:07:26.000Z" },
-      { latitude: 43.17111100, longitude: -70.65194400, timestamp: "2024-01-01T15:12:30.000Z" },
-      { latitude: 43.11750000, longitude: -70.73083300, timestamp: "2024-01-01T15:17:33.000Z" },
-      { latitude: 43.08527700, longitude: -70.77305500, timestamp: "2024-01-01T15:20:26.000Z" },
-      { latitude: 43.02277700, longitude: -70.82888800, timestamp: "2024-01-01T15:25:27.000Z" },
-      { latitude: 42.95194400, longitude: -70.85861100, timestamp: "2024-01-01T15:30:41.000Z" },
-      { latitude: 42.88000000, longitude: -70.88472200, timestamp: "2024-01-01T15:35:30.000Z" },
-      { latitude: 42.83444400, longitude: -70.96916600, timestamp: "2024-01-01T15:44:39.000Z" },
-      { latitude: 42.80444400, longitude: -71.06222200, timestamp: "2024-01-01T15:49:41.000Z" },
-      { latitude: 42.75361100, longitude: -71.12861100, timestamp: "2024-01-01T15:54:41.000Z" },
-      { latitude: 42.68305500, longitude: -71.14500000, timestamp: "2024-01-01T15:59:43.000Z" },
-      { latitude: 42.64250000, longitude: -71.23250000, timestamp: "2024-01-01T16:04:49.000Z" },
-      { latitude: 42.60694400, longitude: -71.32916600, timestamp: "2024-01-01T16:09:56.000Z" },
-      { latitude: 42.59444400, longitude: -71.37222200, timestamp: "2024-01-01T16:14:53.000Z" },
-      { latitude: 42.55916600, longitude: -71.43972200, timestamp: "2024-01-01T16:19:54.000Z" },
-      { latitude: 42.54111100, longitude: -71.49194400, timestamp: "2024-01-01T16:24:49.000Z" },
-      { latitude: 42.50333300, longitude: -71.52944400, timestamp: "2024-01-01T16:27:53.000Z" },
-      { latitude: 42.44888800, longitude: -71.58333300, timestamp: "2024-01-01T16:30:43.000Z" },
-      { latitude: 42.36944400, longitude: -71.59583300, timestamp: "2024-01-01T16:35:45.000Z" },
-      { latitude: 42.33250000, longitude: -71.67027700, timestamp: "2024-01-01T16:40:47.000Z" },
-      { latitude: 42.29444400, longitude: -71.75388800, timestamp: "2024-01-01T16:45:50.000Z" },
-      { latitude: 42.25361100, longitude: -71.79750000, timestamp: "2024-01-01T16:50:50.000Z" },
-      { latitude: 42.19694400, longitude: -71.84472200, timestamp: "2024-01-01T16:55:55.000Z" },
-      { latitude: 42.18805500, longitude: -71.87277700, timestamp: "2024-01-01T17:00:55.000Z" },
-      { latitude: 42.15555500, longitude: -71.96361100, timestamp: "2024-01-01T17:05:59.000Z" },
-      { latitude: 42.13083300, longitude: -72.06055500, timestamp: "2024-01-01T17:11:01.000Z" },
-      { latitude: 42.06361100, longitude: -72.11111100, timestamp: "2024-01-01T17:16:02.000Z" },
-      { latitude: 42.02472200, longitude: -72.14333300, timestamp: "2024-01-01T17:18:53.000Z" },
-      { latitude: 41.95944400, longitude: -72.19527700, timestamp: "2024-01-01T17:23:55.000Z" },
-      { latitude: 41.92750000, longitude: -72.25833300, timestamp: "2024-01-01T17:28:59.000Z" }
+    "id": 3,
+    "name": "Maine to Massachusetts Interstate",
+    "description": "Interstate highway route from Portland, ME to Connecticut border",
+    "daysAgo": 3,
+    "startLocation": "Portland, ME",
+    "endLocation": "Hartford, CT",
+    "gpsPoints": [
+      {
+        "latitude": 43.662222,
+        "longitude": -70.653888,
+        "timestamp": "2024-01-01T14:12:07.000Z"
+      },
+      {
+        "latitude": 43.635,
+        "longitude": -70.637222,
+        "timestamp": "2024-01-01T14:14:57.262Z"
+      },
+      {
+        "latitude": 43.601944,
+        "longitude": -70.586666,
+        "timestamp": "2024-01-01T14:19:39.291Z"
+      },
+      {
+        "latitude": 43.598611,
+        "longitude": -70.545555,
+        "timestamp": "2024-01-01T14:22:30.604Z"
+      },
+      {
+        "latitude": 43.595,
+        "longitude": -70.528333,
+        "timestamp": "2024-01-01T14:24:14.558Z"
+      },
+      {
+        "latitude": 43.526944,
+        "longitude": -70.465555,
+        "timestamp": "2024-01-01T14:32:02.683Z"
+      },
+      {
+        "latitude": 43.520277,
+        "longitude": -70.448611,
+        "timestamp": "2024-01-01T14:33:54.593Z"
+      },
+      {
+        "latitude": 43.469166,
+        "longitude": -70.513611,
+        "timestamp": "2024-01-01T14:40:32.262Z"
+      },
+      {
+        "latitude": 43.399444,
+        "longitude": -70.565555,
+        "timestamp": "2024-01-01T14:48:05.582Z"
+      },
+      {
+        "latitude": 43.325555,
+        "longitude": -70.606666,
+        "timestamp": "2024-01-01T14:55:41.383Z"
+      },
+      {
+        "latitude": 43.248055,
+        "longitude": -70.625277,
+        "timestamp": "2024-01-01T15:03:11.294Z"
+      },
+      {
+        "latitude": 43.171111,
+        "longitude": -70.651944,
+        "timestamp": "2024-01-01T15:10:45.126Z"
+      },
+      {
+        "latitude": 43.1175,
+        "longitude": -70.730833,
+        "timestamp": "2024-01-01T15:18:14.947Z"
+      },
+      {
+        "latitude": 43.085277,
+        "longitude": -70.773055,
+        "timestamp": "2024-01-01T15:22:29.966Z"
+      },
+      {
+        "latitude": 43.022777,
+        "longitude": -70.828888,
+        "timestamp": "2024-01-01T15:29:36.785Z"
+      },
+      {
+        "latitude": 42.951944,
+        "longitude": -70.858611,
+        "timestamp": "2024-01-01T15:36:40.503Z"
+      },
+      {
+        "latitude": 42.88,
+        "longitude": -70.884722,
+        "timestamp": "2024-01-01T15:43:46.206Z"
+      },
+      {
+        "latitude": 42.834444,
+        "longitude": -70.969166,
+        "timestamp": "2024-01-01T15:51:05.726Z"
+      },
+      {
+        "latitude": 42.804444,
+        "longitude": -71.062222,
+        "timestamp": "2024-01-01T15:58:12.095Z"
+      },
+      {
+        "latitude": 42.753611,
+        "longitude": -71.128611,
+        "timestamp": "2024-01-01T16:04:54.775Z"
+      },
+      {
+        "latitude": 42.683055,
+        "longitude": -71.145,
+        "timestamp": "2024-01-01T16:11:44.089Z"
+      },
+      {
+        "latitude": 42.6425,
+        "longitude": -71.2325,
+        "timestamp": "2024-01-01T16:18:59.033Z"
+      },
+      {
+        "latitude": 42.606944,
+        "longitude": -71.329166,
+        "timestamp": "2024-01-01T16:26:33.771Z"
+      },
+      {
+        "latitude": 42.594444,
+        "longitude": -71.372222,
+        "timestamp": "2024-01-01T16:29:48.598Z"
+      },
+      {
+        "latitude": 42.559166,
+        "longitude": -71.439722,
+        "timestamp": "2024-01-01T16:35:37.157Z"
+      },
+      {
+        "latitude": 42.541111,
+        "longitude": -71.491944,
+        "timestamp": "2024-01-01T16:39:40.181Z"
+      },
+      {
+        "latitude": 42.503333,
+        "longitude": -71.529444,
+        "timestamp": "2024-01-01T16:44:07.860Z"
+      },
+      {
+        "latitude": 42.448888,
+        "longitude": -71.583333,
+        "timestamp": "2024-01-01T16:50:33.347Z"
+      },
+      {
+        "latitude": 42.369444,
+        "longitude": -71.595833,
+        "timestamp": "2024-01-01T16:58:10.710Z"
+      },
+      {
+        "latitude": 42.3325,
+        "longitude": -71.670277,
+        "timestamp": "2024-01-01T17:04:29.679Z"
+      },
+      {
+        "latitude": 42.294444,
+        "longitude": -71.753888,
+        "timestamp": "2024-01-01T17:11:24.857Z"
+      },
+      {
+        "latitude": 42.253611,
+        "longitude": -71.7975,
+        "timestamp": "2024-01-01T17:16:22.481Z"
+      },
+      {
+        "latitude": 42.196944,
+        "longitude": -71.844722,
+        "timestamp": "2024-01-01T17:22:43.269Z"
+      },
+      {
+        "latitude": 42.188055,
+        "longitude": -71.872777,
+        "timestamp": "2024-01-01T17:24:52.547Z"
+      },
+      {
+        "latitude": 42.155555,
+        "longitude": -71.963611,
+        "timestamp": "2024-01-01T17:32:00.039Z"
+      },
+      {
+        "latitude": 42.130833,
+        "longitude": -72.060555,
+        "timestamp": "2024-01-01T17:39:14.730Z"
+      },
+      {
+        "latitude": 42.063611,
+        "longitude": -72.111111,
+        "timestamp": "2024-01-01T17:46:34.951Z"
+      },
+      {
+        "latitude": 42.024722,
+        "longitude": -72.143333,
+        "timestamp": "2024-01-01T17:50:56.069Z"
+      },
+      {
+        "latitude": 41.959444,
+        "longitude": -72.195277,
+        "timestamp": "2024-01-01T17:58:09.766Z"
+      },
+      {
+        "latitude": 41.9275,
+        "longitude": -72.258333,
+        "timestamp": "2024-01-01T18:03:34.275Z"
+      }
     ]
   },
   {
-    id: 4,
-    name: "Northern Maine Evening Route",
-    description: "Evening delivery route through central and southern Maine",
-    daysAgo: 4,
-    startLocation: "Bangor, ME",
-    endLocation: "Hartford, CT",
-    gpsPoints: [
-      { latitude: 44.65722200, longitude: -70.15305500, timestamp: "2024-01-01T18:32:33.000Z" },
-      { latitude: 44.59666600, longitude: -70.20555500, timestamp: "2024-01-01T18:37:34.000Z" },
-      { latitude: 44.55527700, longitude: -70.23611100, timestamp: "2024-01-01T18:42:39.000Z" },
-      { latitude: 44.50305500, longitude: -70.21472200, timestamp: "2024-01-01T18:47:39.000Z" },
-      { latitude: 44.47222200, longitude: -70.19194400, timestamp: "2024-01-01T18:52:44.000Z" },
-      { latitude: 44.43138800, longitude: -70.21222200, timestamp: "2024-01-01T18:57:43.000Z" },
-      { latitude: 44.38194400, longitude: -70.24916600, timestamp: "2024-01-01T19:02:44.000Z" },
-      { latitude: 44.31750000, longitude: -70.26222200, timestamp: "2024-01-01T19:07:49.000Z" },
-      { latitude: 44.25750000, longitude: -70.25888800, timestamp: "2024-01-01T19:17:53.000Z" },
-      { latitude: 44.13555500, longitude: -70.22555500, timestamp: "2024-01-01T19:22:50.000Z" },
-      { latitude: 44.10416600, longitude: -70.22583300, timestamp: "2024-01-01T19:27:57.000Z" },
-      { latitude: 44.09611100, longitude: -70.23138800, timestamp: "2024-01-01T19:33:16.000Z" },
-      { latitude: 44.04888800, longitude: -70.25583300, timestamp: "2024-01-01T19:37:58.000Z" },
-      { latitude: 44.00777700, longitude: -70.30388800, timestamp: "2024-01-01T19:43:01.000Z" },
-      { latitude: 43.93333300, longitude: -70.33527700, timestamp: "2024-01-01T19:48:02.000Z" },
-      { latitude: 43.85666600, longitude: -70.32333300, timestamp: "2024-01-01T19:53:04.000Z" },
-      { latitude: 43.77527700, longitude: -70.31333300, timestamp: "2024-01-01T19:58:04.000Z" },
-      { latitude: 43.69944400, longitude: -70.31611100, timestamp: "2024-01-01T20:03:08.000Z" },
-      { latitude: 43.63916600, longitude: -70.33666600, timestamp: "2024-01-01T20:08:08.000Z" },
-      { latitude: 43.57555500, longitude: -70.40194400, timestamp: "2024-01-01T20:13:13.000Z" },
-      { latitude: 43.51388800, longitude: -70.47111100, timestamp: "2024-01-01T20:18:12.000Z" },
-      { latitude: 43.44916600, longitude: -70.53333300, timestamp: "2024-01-01T20:23:17.000Z" },
-      { latitude: 43.37638800, longitude: -70.57833300, timestamp: "2024-01-01T20:28:16.000Z" },
-      { latitude: 43.30194400, longitude: -70.61555500, timestamp: "2024-01-01T20:33:21.000Z" },
-      { latitude: 43.22555500, longitude: -70.63694400, timestamp: "2024-01-01T20:38:22.000Z" },
-      { latitude: 43.15305500, longitude: -70.67333300, timestamp: "2024-01-01T20:43:24.000Z" },
-      { latitude: 43.10333300, longitude: -70.74888800, timestamp: "2024-01-01T20:48:24.000Z" },
-      { latitude: 43.07916600, longitude: -70.77583300, timestamp: "2024-01-01T20:50:37.000Z" },
-      { latitude: 43.01638800, longitude: -70.83305500, timestamp: "2024-01-01T20:55:40.000Z" },
-      { latitude: 42.94027700, longitude: -70.86083300, timestamp: "2024-01-01T21:00:44.000Z" },
-      { latitude: 42.87277700, longitude: -70.88777700, timestamp: "2024-01-01T21:05:09.000Z" },
-      { latitude: 42.83416600, longitude: -70.97472200, timestamp: "2024-01-01T21:10:09.000Z" },
-      { latitude: 42.82055500, longitude: -71.01750000, timestamp: "2024-01-01T21:15:12.000Z" },
-      { latitude: 42.79305500, longitude: -71.10638800, timestamp: "2024-01-01T21:20:13.000Z" },
-      { latitude: 42.72166600, longitude: -71.13722200, timestamp: "2024-01-01T21:25:16.000Z" },
-      { latitude: 42.67083300, longitude: -71.18388800, timestamp: "2024-01-01T21:30:19.000Z" },
-      { latitude: 42.62611100, longitude: -71.27527700, timestamp: "2024-01-01T21:35:19.000Z" },
-      { latitude: 42.60222200, longitude: -71.35722200, timestamp: "2024-01-01T21:40:21.000Z" },
-      { latitude: 42.55861100, longitude: -71.44083300, timestamp: "2024-01-01T21:45:25.000Z" },
-      { latitude: 42.51027700, longitude: -71.52083300, timestamp: "2024-01-01T21:50:26.000Z" },
-      { latitude: 42.44694400, longitude: -71.58500000, timestamp: "2024-01-01T21:55:26.000Z" },
-      { latitude: 42.37194400, longitude: -71.59722200, timestamp: "2024-01-01T22:00:29.000Z" },
-      { latitude: 42.33305500, longitude: -71.66777700, timestamp: "2024-01-01T22:05:30.000Z" },
-      { latitude: 42.29555500, longitude: -71.74944400, timestamp: "2024-01-01T22:10:35.000Z" },
-      { latitude: 42.25694400, longitude: -71.79416600, timestamp: "2024-01-01T22:15:34.000Z" },
-      { latitude: 42.19833300, longitude: -71.84388800, timestamp: "2024-01-01T22:20:34.000Z" },
-      { latitude: 42.18444400, longitude: -71.88472200, timestamp: "2024-01-01T22:25:36.000Z" },
-      { latitude: 42.17527700, longitude: -71.91833300, timestamp: "2024-01-01T22:30:41.000Z" },
-      { latitude: 42.17083300, longitude: -71.93111100, timestamp: "2024-01-01T22:35:40.000Z" },
-      { latitude: 42.15972200, longitude: -71.95472200, timestamp: "2024-01-01T22:45:44.000Z" },
-      { latitude: 42.14222200, longitude: -72.02194400, timestamp: "2024-01-01T22:50:48.000Z" },
-      { latitude: 42.09472200, longitude: -72.08805500, timestamp: "2024-01-01T22:55:49.000Z" },
-      { latitude: 42.06500000, longitude: -72.10833300, timestamp: "2024-01-01T23:00:50.000Z" }
+    "id": 4,
+    "name": "Northern Maine Evening Route",
+    "description": "Evening delivery route through central and southern Maine",
+    "daysAgo": 4,
+    "startLocation": "Bangor, ME",
+    "endLocation": "Hartford, CT",
+    "gpsPoints": [
+      {
+        "latitude": 44.657222,
+        "longitude": -70.153055,
+        "timestamp": "2024-01-01T18:32:33.000Z"
+      },
+      {
+        "latitude": 44.596666,
+        "longitude": -70.205555,
+        "timestamp": "2024-01-01T18:39:19.909Z"
+      },
+      {
+        "latitude": 44.555277,
+        "longitude": -70.236111,
+        "timestamp": "2024-01-01T18:43:47.328Z"
+      },
+      {
+        "latitude": 44.503055,
+        "longitude": -70.214722,
+        "timestamp": "2024-01-01T18:48:58.434Z"
+      },
+      {
+        "latitude": 44.472222,
+        "longitude": -70.191944,
+        "timestamp": "2024-01-01T18:52:17.744Z"
+      },
+      {
+        "latitude": 44.431388,
+        "longitude": -70.212222,
+        "timestamp": "2024-01-01T18:56:25.495Z"
+      },
+      {
+        "latitude": 44.381944,
+        "longitude": -70.249166,
+        "timestamp": "2024-01-01T19:01:46.005Z"
+      },
+      {
+        "latitude": 44.3175,
+        "longitude": -70.262222,
+        "timestamp": "2024-01-01T19:07:58.381Z"
+      },
+      {
+        "latitude": 44.2575,
+        "longitude": -70.258888,
+        "timestamp": "2024-01-01T19:13:41.768Z"
+      },
+      {
+        "latitude": 44.135555,
+        "longitude": -70.225555,
+        "timestamp": "2024-01-01T19:21:59.201Z"
+      },
+      {
+        "latitude": 44.104166,
+        "longitude": -70.225833,
+        "timestamp": "2024-01-01T19:24:58.705Z"
+      },
+      {
+        "latitude": 44.096111,
+        "longitude": -70.231388,
+        "timestamp": "2024-01-01T19:26:10.668Z"
+      },
+      {
+        "latitude": 44.048888,
+        "longitude": -70.255833,
+        "timestamp": "2024-01-01T19:30:58.788Z"
+      },
+      {
+        "latitude": 44.007777,
+        "longitude": -70.303888,
+        "timestamp": "2024-01-01T19:36:05.888Z"
+      },
+      {
+        "latitude": 43.933333,
+        "longitude": -70.335277,
+        "timestamp": "2024-01-01T19:43:30.772Z"
+      },
+      {
+        "latitude": 43.856666,
+        "longitude": -70.323333,
+        "timestamp": "2024-01-01T19:50:51.953Z"
+      },
+      {
+        "latitude": 43.775277,
+        "longitude": -70.313333,
+        "timestamp": "2024-01-01T19:58:39.209Z"
+      },
+      {
+        "latitude": 43.699444,
+        "longitude": -70.316111,
+        "timestamp": "2024-01-01T20:05:53.019Z"
+      },
+      {
+        "latitude": 43.639166,
+        "longitude": -70.336666,
+        "timestamp": "2024-01-01T20:11:48.055Z"
+      },
+      {
+        "latitude": 43.575555,
+        "longitude": -70.401944,
+        "timestamp": "2024-01-01T20:19:21.251Z"
+      },
+      {
+        "latitude": 43.513888,
+        "longitude": -70.471111,
+        "timestamp": "2024-01-01T20:26:55.737Z"
+      },
+      {
+        "latitude": 43.449166,
+        "longitude": -70.533333,
+        "timestamp": "2024-01-01T20:34:27.009Z"
+      },
+      {
+        "latitude": 43.376388,
+        "longitude": -70.578333,
+        "timestamp": "2024-01-01T20:42:03.251Z"
+      },
+      {
+        "latitude": 43.301944,
+        "longitude": -70.615555,
+        "timestamp": "2024-01-01T20:49:36.241Z"
+      },
+      {
+        "latitude": 43.225555,
+        "longitude": -70.636944,
+        "timestamp": "2024-01-01T20:57:02.067Z"
+      },
+      {
+        "latitude": 43.153055,
+        "longitude": -70.673333,
+        "timestamp": "2024-01-01T21:04:23.554Z"
+      },
+      {
+        "latitude": 43.103333,
+        "longitude": -70.748888,
+        "timestamp": "2024-01-01T21:11:28.154Z"
+      },
+      {
+        "latitude": 43.079166,
+        "longitude": -70.775833,
+        "timestamp": "2024-01-01T21:14:26.371Z"
+      },
+      {
+        "latitude": 43.016388,
+        "longitude": -70.833055,
+        "timestamp": "2024-01-01T21:21:37.726Z"
+      },
+      {
+        "latitude": 42.940277,
+        "longitude": -70.860833,
+        "timestamp": "2024-01-01T21:29:08.222Z"
+      },
+      {
+        "latitude": 42.872777,
+        "longitude": -70.887777,
+        "timestamp": "2024-01-01T21:35:50.387Z"
+      },
+      {
+        "latitude": 42.834166,
+        "longitude": -70.974722,
+        "timestamp": "2024-01-01T21:42:56.545Z"
+      },
+      {
+        "latitude": 42.820555,
+        "longitude": -71.0175,
+        "timestamp": "2024-01-01T21:46:12.114Z"
+      },
+      {
+        "latitude": 42.793055,
+        "longitude": -71.106388,
+        "timestamp": "2024-01-01T21:52:56.840Z"
+      },
+      {
+        "latitude": 42.721666,
+        "longitude": -71.137222,
+        "timestamp": "2024-01-01T22:00:05.121Z"
+      },
+      {
+        "latitude": 42.670833,
+        "longitude": -71.183888,
+        "timestamp": "2024-01-01T22:05:55.793Z"
+      },
+      {
+        "latitude": 42.626111,
+        "longitude": -71.275277,
+        "timestamp": "2024-01-01T22:13:37.493Z"
+      },
+      {
+        "latitude": 42.602222,
+        "longitude": -71.357222,
+        "timestamp": "2024-01-01T22:19:48.429Z"
+      },
+      {
+        "latitude": 42.558611,
+        "longitude": -71.440833,
+        "timestamp": "2024-01-01T22:26:59.877Z"
+      },
+      {
+        "latitude": 42.510277,
+        "longitude": -71.520833,
+        "timestamp": "2024-01-01T22:34:15.814Z"
+      },
+      {
+        "latitude": 42.446944,
+        "longitude": -71.585,
+        "timestamp": "2024-01-01T22:41:47.935Z"
+      },
+      {
+        "latitude": 42.371944,
+        "longitude": -71.597222,
+        "timestamp": "2024-01-01T22:48:59.923Z"
+      },
+      {
+        "latitude": 42.333055,
+        "longitude": -71.667777,
+        "timestamp": "2024-01-01T22:55:11.897Z"
+      },
+      {
+        "latitude": 42.295555,
+        "longitude": -71.749444,
+        "timestamp": "2024-01-01T23:01:58.407Z"
+      },
+      {
+        "latitude": 42.256944,
+        "longitude": -71.794166,
+        "timestamp": "2024-01-01T23:06:49.200Z"
+      },
+      {
+        "latitude": 42.198333,
+        "longitude": -71.843888,
+        "timestamp": "2024-01-01T23:13:25.017Z"
+      },
+      {
+        "latitude": 42.184444,
+        "longitude": -71.884722,
+        "timestamp": "2024-01-01T23:16:35.388Z"
+      },
+      {
+        "latitude": 42.175277,
+        "longitude": -71.918333,
+        "timestamp": "2024-01-01T23:19:07.162Z"
+      },
+      {
+        "latitude": 42.170833,
+        "longitude": -71.931111,
+        "timestamp": "2024-01-01T23:20:30.912Z"
+      },
+      {
+        "latitude": 42.159722,
+        "longitude": -71.954722,
+        "timestamp": "2024-01-01T23:22:29.458Z"
+      },
+      {
+        "latitude": 42.142222,
+        "longitude": -72.021944,
+        "timestamp": "2024-01-01T23:27:31.515Z"
+      },
+      {
+        "latitude": 42.094722,
+        "longitude": -72.088055,
+        "timestamp": "2024-01-01T23:34:01.933Z"
+      },
+      {
+        "latitude": 42.065,
+        "longitude": -72.108333,
+        "timestamp": "2024-01-01T23:37:12.450Z"
+      }
     ]
   }
 ];
