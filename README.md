@@ -243,7 +243,7 @@ The database schema includes 7 main tables for managing fleets, users, vehicles,
 
 ### Backend
 - **Language**: Go (Golang)
-- **Framework**: Gin (HTTP router)
+- **Framework**: Gorilla Mux (HTTP router)
 - **Database**: PostgreSQL (Supabase)
 - **Authentication**: JWT
 - **Deployment**: Render (Free Tier with cron job keep-alive)
@@ -251,13 +251,14 @@ The database schema includes 7 main tables for managing fleets, users, vehicles,
 ### Frontend
 - **Framework**: Next.js 14
 - **UI Library**: React
+- **Component Library**: shadcn/ui
 - **Styling**: Tailwind CSS
 - **Maps**: Leaflet.js
 - **Deployment**: Vercel
 
 ### Infrastructure
 - **Database**: Supabase
-- **Backend Hosting**: Google Cloud
+- **Backend Hosting**: Render
 - **Frontend Hosting**: Vercel
 - **Version Control**: Git
 
